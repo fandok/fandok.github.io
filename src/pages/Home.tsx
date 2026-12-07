@@ -1,7 +1,10 @@
-import { Link } from 'react-router-dom'
+import { For } from 'solid-js'
+import { A } from '@solidjs/router'
 import styles from './Home.module.css'
 
-const features = [
+type Feature = { path: string; title: string; description: string; external?: boolean }
+
+const features: Feature[] = [
   {
     path: '/counter',
     title: 'Counter',
@@ -16,6 +19,8 @@ const features = [
     path: '/kyc',
     title: 'Know Your Colleague',
     description: 'Padel, games, travel, series, and family — a KYC deck.',
+    // A standalone page (public/kyc.html) outside the app: load it with a normal navigation.
+    external: true,
   },
   {
     path: '/padel-level',
@@ -36,20 +41,22 @@ const features = [
 
 function Home() {
   return (
-    <main className={styles.home}>
-      <div className={styles.header}>
+    <main class={styles.home}>
+      <div class={styles.header}>
         <h1>fandok's lab</h1>
         <p>A collection of mini features and experiments.</p>
       </div>
-      <ul className={styles.featureGrid}>
-        {features.map((f) => (
-          <li key={f.path}>
-            <Link to={f.path} className={styles.featureCard}>
-              <h2>{f.title}</h2>
-              <p>{f.description}</p>
-            </Link>
-          </li>
-        ))}
+      <ul class={styles.featureGrid}>
+        <For each={features}>
+          {(f) => (
+            <li>
+              <A href={f.path} class={styles.featureCard} rel={f.external ? 'external' : undefined}>
+                <h2>{f.title}</h2>
+                <p>{f.description}</p>
+              </A>
+            </li>
+          )}
+        </For>
       </ul>
     </main>
   )

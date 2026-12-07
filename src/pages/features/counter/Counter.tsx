@@ -1,19 +1,19 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { createSignal } from 'solid-js'
+import { A } from '@solidjs/router'
 import styles from './Counter.module.css'
 
 function Counter() {
-  const [count, setCount] = useState(0)
+  const [count, setCount] = createSignal(0)
 
   return (
-    <main className={styles.counter}>
-      <Link to="/" className={styles.backLink}>← Home</Link>
+    <main class={styles.counter}>
+      <A href="/" class={styles.backLink}>← Home</A>
       <h1>Counter</h1>
       <button
-        className={styles.counterBtn}
+        class={styles.counterBtn}
         onClick={() => setCount((c) => c + 1)}
       >
-        Count is {count}
+        Count is {count()}
       </button>
     </main>
   )

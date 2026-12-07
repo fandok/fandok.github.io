@@ -5,31 +5,42 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-npm run dev        # start Vite dev server
-npm run build      # tsc type-check + Vite production build
-npm run lint       # ESLint
-npm run preview    # preview production build locally
+npm run dev        # start the SolidStart dev server (vite dev)
+npm run build      # tsc type-check + vite build (SolidStart + Nitro prerender into .output/public)
+npm run lint       # ESLint (with eslint-plugin-solid)
+npm run preview    # preview the production build locally
 ```
 
 No test suite configured.
 
 ## Architecture
 
-**Stack:** React 19 + TypeScript + Vite + React Router v7. Deployed as a static GitHub Pages site.
+**Stack:** SolidStart 2 (Solid 1.9) + TypeScript + Vite + `@solidjs/router`. Deployed as a static GitHub Pages site.
 
-**Build pipeline quirk:** Vite uses OXC for JSX transforms (`@vitejs/plugin-react`), with a separate Babel pass (`@rolldown/plugin-babel`) to run the React Compiler. Both must stay in `vite.config.ts`.
+**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. New routes are found by crawling links from `/`; add a route to `prerender.routes` if nothing links to it.
 
-**Routing:** `BrowserRouter` wraps everything in `main.tsx`. Routes are declared flat in `App.tsx`. Each route maps to a page component.
+**Prerendering means code runs at build time, not only in the browser.** Never touch `window`, `document`, `localStorage`, `navigator` or `matchMedia` during render or at module top level. Read them in `onMount` (or event handlers) and start from a default the prerendered HTML can show. Things that depend on screen width are better done in CSS.
+
+**Routing:** file-based. `src/routes/<path>.tsx` is a thin route file that imports the page and re-exports it:
+```tsx
+import Page from '~/pages/features/counter/Counter'
+
+export default Page
+```
+Keep the literal `export default` (an `export { default } from ...` re-export loses the route's CSS in the prerendered HTML). `src/routes/[...404].tsx` is the not-found page. Each route is code-split automatically. `src/app.tsx` holds the `<Router>`; `src/entry-server.tsx` holds the HTML document (`<head>` meta, `#root`).
 
 **Page structure:**
 - `src/pages/` — top-level pages (`Home`, `NotFound`)
 - `src/pages/features/<name>/` — self-contained feature pages (each in their own folder)
-- CSS Modules (`.module.css`) for scoped styles on pages; inline styles for feature components
-- **Chakra UI v3** is available but scoped per page, not global: `padel-level` wraps itself in `<ChakraProvider value={padelSystem}>` (see `chakraSystem.ts`), whose CSS reset/global styles only apply inside `.padel-scope`. Never add a global `ChakraProvider` — it would restyle the other pages. Lazy-load Chakra pages in `App.tsx` (`React.lazy`) to keep Chakra out of the main bundle.
+- CSS Modules (`.module.css`) for scoped styles on pages (use `class`, not `className`); inline styles for feature components
+- Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for pages outside the app (e.g. `/kyc`, which is `public/kyc.html`).
+- Page titles: `<Title>` from `@solidjs/meta`.
 
 **Adding a new feature page:**
 1. Create `src/pages/features/<name>/<Name>.tsx`
-2. Add a `<Route>` in `src/App.tsx`
+2. Add `src/routes/<name>.tsx` that imports and default-exports it
 3. Add an entry to the `features` array in `src/pages/Home.tsx` (this is what populates the home grid)
 
 **Data pattern:** `WorkoutPlan.tsx` shows the established pattern for data-heavy pages — large typed data structures defined in the same file as the component, no external data files or API calls.
+
+**Solid reminders:** components run once; read props as `props.x` (don't destructure), use `<For>`/`<Show>` instead of `map`/`&&` for lists and conditionals, and signals are functions (`count()`).

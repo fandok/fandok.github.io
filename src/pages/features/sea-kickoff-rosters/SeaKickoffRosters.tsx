@@ -1,18 +1,19 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { Title } from '@solidjs/meta'
 import {
   createColumnHelper,
+  createSolidTable,
   flexRender,
   getCoreRowModel,
   getFacetedRowModel,
   getFacetedUniqueValues,
   getFilteredRowModel,
   getSortedRowModel,
-  useReactTable,
   type ColumnFiltersState,
   type FilterFn,
   type SortingFn,
   type SortingState,
-} from '@tanstack/react-table'
+} from '@tanstack/solid-table'
 import styles from './SeaKickoffRosters.module.css'
 
 type Status = 'Confirmed' | 'Likely' | 'Possible' | 'Unclear' | 'Not found'
@@ -441,34 +442,41 @@ function vlrLabel(url: string) {
   return id ? `vlr.gg #${id}` : 'vlr.gg'
 }
 
-function StatusBadge({ status }: { status: Status }) {
+function StatusBadge(props: { status: Status }) {
   return (
-    <span className={`${styles.badge} ${STATUS_CLASS[status]}`} title={STATUS_HINT[status]}>
-      {status}
+    <span class={`${styles.badge} ${STATUS_CLASS[props.status]}`} title={STATUS_HINT[props.status]}>
+      {props.status}
     </span>
   )
 }
 
-function Profiles({ player }: { player: Player }) {
-  if (!player.vlr && !player.liquipedia) return <span className={styles.muted}>—</span>
+function Profiles(props: { player: Player }) {
   return (
-    <ul className={styles.profiles}>
-      {player.vlr?.map((c) => (
-        <li key={c.url}>
-          <a href={c.url} target="_blank" rel="noreferrer">
-            {vlrLabel(c.url)}
-          </a>
-          {c.teams && <span className={styles.teams}>{c.teams}</span>}
-        </li>
-      ))}
-      {player.liquipedia && (
-        <li>
-          <a href={player.liquipedia} target="_blank" rel="noreferrer">
-            Liquipedia
-          </a>
-        </li>
-      )}
-    </ul>
+    <Show when={props.player.vlr || props.player.liquipedia} fallback={<span class={styles.muted}>—</span>}>
+      <ul class={styles.profiles}>
+        <For each={props.player.vlr}>
+          {(c) => (
+            <li>
+              <a href={c.url} target="_blank" rel="noreferrer">
+                {vlrLabel(c.url)}
+              </a>
+              <Show when={c.teams}>
+                <span class={styles.teams}>{c.teams}</span>
+              </Show>
+            </li>
+          )}
+        </For>
+        <Show when={props.player.liquipedia}>
+          {(href) => (
+            <li>
+              <a href={href()} target="_blank" rel="noreferrer">
+                Liquipedia
+              </a>
+            </li>
+          )}
+        </Show>
+      </ul>
+    </Show>
   )
 }
 
@@ -483,39 +491,43 @@ const MOBILE_SORTS = [
 
 const MOBILE_QUERY = '(max-width: 720px)'
 
-function subscribeMobile(onChange: () => void) {
-  const mq = window.matchMedia(MOBILE_QUERY)
-  mq.addEventListener('change', onChange)
-  return () => mq.removeEventListener('change', onChange)
-}
-
-function useIsMobile() {
-  return useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches)
+/** `undefined` until the page runs in the browser: the prerendered HTML can't know the screen width. */
+function createIsMobile() {
+  const [isMobile, setIsMobile] = createSignal<boolean>()
+  onMount(() => {
+    const mq = window.matchMedia(MOBILE_QUERY)
+    const update = () => setIsMobile(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    onCleanup(() => mq.removeEventListener('change', update))
+  })
+  return isMobile
 }
 
 function SeaKickoffRosters() {
-  // TanStack Table returns a mutable table instance that the React Compiler can't
-  // memoize safely (sort/filter clicks would show stale rows), so opt this component out.
-  'use no memo'
-  const isMobile = useIsMobile()
+  const isMobile = createIsMobile()
+  // Prerendered at build time: refresh the footer year in the browser.
+  const [year, setYear] = createSignal(new Date().getFullYear())
+  onMount(() => setYear(new Date().getFullYear()))
 
-  useEffect(() => {
-    const previous = document.title
-    document.title = PAGE_TITLE
-    return () => {
-      document.title = previous
-    }
-  }, [])
+  const [search, setSearch] = createSignal('')
+  const [sorting, setSorting] = createSignal<SortingState>([])
+  const [columnFilters, setColumnFilters] = createSignal<ColumnFiltersState>([])
 
-  const [search, setSearch] = useState('')
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-
-  // eslint-disable-next-line react-hooks/incompatible-library -- opted out of memoization above
-  const table = useReactTable({
+  const table = createSolidTable({
     data: players,
     columns,
-    state: { sorting, columnFilters, globalFilter: search },
+    state: {
+      get sorting() {
+        return sorting()
+      },
+      get columnFilters() {
+        return columnFilters()
+      },
+      get globalFilter() {
+        return search()
+      },
+    },
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onGlobalFilterChange: setSearch,
@@ -531,16 +543,19 @@ function SeaKickoffRosters() {
   const statusCol = table.getColumn('status')!
   const teamCol = table.getColumn('team')!
   const roleCol = table.getColumn('role')!
-  const selectedStatuses = (statusCol.getFilterValue() as Status[] | undefined) ?? []
-  const rows = table.getRowModel().rows
-  const filtered = search !== '' || columnFilters.length > 0
-  const statusCounts = statusCol.getFacetedUniqueValues()
-  const mobileSort = sorting.length === 1 ? `${sorting[0].id}:${sorting[0].desc ? 'desc' : 'asc'}` : ''
+  const selectedStatuses = () => (statusCol.getFilterValue() as Status[] | undefined) ?? []
+  const rows = () => table.getRowModel().rows
+  const filtered = () => search() !== '' || columnFilters().length > 0
+  const statusCounts = () => statusCol.getFacetedUniqueValues()
+  const mobileSort = () => {
+    const s = sorting()
+    return s.length === 1 ? `${s[0].id}:${s[0].desc ? 'desc' : 'asc'}` : ''
+  }
+  const isPresetSort = () => MOBILE_SORTS.some((o) => o.value === mobileSort())
 
   const toggleStatus = (s: Status) => {
-    const next = selectedStatuses.includes(s)
-      ? selectedStatuses.filter((x) => x !== s)
-      : [...selectedStatuses, s]
+    const current = selectedStatuses()
+    const next = current.includes(s) ? current.filter((x) => x !== s) : [...current, s]
     statusCol.setFilterValue(next.length ? next : undefined)
   }
 
@@ -551,172 +566,184 @@ function SeaKickoffRosters() {
   }
 
   return (
-    <main className={styles.page}>
-      <header className={styles.header}>
-        <p className={styles.label}>SEA Kickoff</p>
-        <h1 className={styles.title}>{PAGE_TITLE}</h1>
-        <p className={styles.subtitle}>
+    <main class={styles.page}>
+      <Title>{PAGE_TITLE}</Title>
+      <header class={styles.header}>
+        <p class={styles.label}>SEA Kickoff</p>
+        <h1 class={styles.title}>{PAGE_TITLE}</h1>
+        <p class={styles.subtitle}>
           {players.length} registered Riot IDs across {TEAMS.length} teams, matched against vlr.gg
           and Liquipedia.
         </p>
       </header>
 
-      <section className={styles.controls} aria-label="Filters">
+      <section class={styles.controls} aria-label="Filters">
         <input
           type="search"
-          className={styles.search}
+          class={styles.search}
           placeholder="Search player, team, notes…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          value={search()}
+          onInput={(e) => setSearch(e.currentTarget.value)}
           aria-label="Search"
         />
 
         <div
-          className={styles.chips}
+          class={styles.chips}
           role="group"
           aria-label="Match status"
-          data-active={selectedStatuses.length > 0 || undefined}
+          data-active={selectedStatuses().length > 0 || undefined}
         >
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`${styles.chip} ${STATUS_CLASS[s]}`}
-              aria-pressed={selectedStatuses.includes(s)}
-              title={STATUS_HINT[s]}
-              onClick={() => toggleStatus(s)}
-            >
-              {s} <span className={styles.count}>{statusCounts.get(s) ?? 0}</span>
-            </button>
-          ))}
+          <For each={STATUSES}>
+            {(s) => (
+              <button
+                type="button"
+                class={`${styles.chip} ${STATUS_CLASS[s]}`}
+                aria-pressed={selectedStatuses().includes(s)}
+                title={STATUS_HINT[s]}
+                onClick={() => toggleStatus(s)}
+              >
+                {s} <span class={styles.count}>{statusCounts().get(s) ?? 0}</span>
+              </button>
+            )}
+          </For>
         </div>
 
-        <div className={styles.selects}>
+        <div class={styles.selects}>
           <select
             value={(teamCol.getFilterValue() as string | undefined) ?? ''}
-            onChange={(e) => teamCol.setFilterValue(e.target.value || undefined)}
+            onChange={(e) => teamCol.setFilterValue(e.currentTarget.value || undefined)}
             aria-label="Team"
           >
             <option value="">All teams</option>
-            {TEAMS.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
+            <For each={TEAMS}>{(t) => <option value={t}>{t}</option>}</For>
           </select>
           <select
             value={(roleCol.getFilterValue() as string | undefined) ?? ''}
-            onChange={(e) => roleCol.setFilterValue(e.target.value || undefined)}
+            onChange={(e) => roleCol.setFilterValue(e.currentTarget.value || undefined)}
             aria-label="Role"
           >
             <option value="">Main + Substitute</option>
             <option value="Main">Main only</option>
             <option value="Substitute">Substitute only</option>
           </select>
-          {isMobile && (
+          <Show when={isMobile()}>
             <select
-              value={MOBILE_SORTS.some((o) => o.value === mobileSort) ? mobileSort : 'custom'}
+              value={isPresetSort() ? mobileSort() : 'custom'}
               onChange={(e) => {
-                const [id, dir] = e.target.value.split(':')
+                const [id, dir] = e.currentTarget.value.split(':')
                 setSorting(id ? [{ id, desc: dir === 'desc' }] : [])
               }}
               aria-label="Sort by"
             >
-              {MOBILE_SORTS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-              {!MOBILE_SORTS.some((o) => o.value === mobileSort) && (
+              <For each={MOBILE_SORTS}>{(o) => <option value={o.value}>{o.label}</option>}</For>
+              <Show when={!isPresetSort()}>
                 <option value="custom" disabled>
                   Sort: custom (set on a wider screen)
                 </option>
-              )}
+              </Show>
             </select>
-          )}
+          </Show>
         </div>
 
-        <p className={styles.summary} aria-live="polite">
-          Showing {rows.length} of {players.length}
-          {filtered && (
-            <button type="button" className={styles.reset} onClick={reset}>
+        <p class={styles.summary} aria-live="polite">
+          Showing {rows().length} of {players.length}
+          <Show when={filtered()}>
+            <button type="button" class={styles.reset} onClick={reset}>
               Clear filters
             </button>
-          )}
+          </Show>
         </p>
       </section>
 
-      {rows.length === 0 ? (
-        <p className={styles.empty}>No players match these filters.</p>
-      ) : isMobile ? (
-        <ul className={styles.cards}>
-          {rows.map((row) => {
-            const p = row.original
-            return (
-              <li key={row.id} className={styles.card}>
-                <div className={styles.cardTop}>
-                  <span className={styles.player}>{p.player}</span>
-                  <StatusBadge status={p.status} />
-                </div>
-                <div className={styles.cardMeta}>
-                  {p.team} · {p.role}
-                </div>
-                {(p.vlr || p.liquipedia) && <Profiles player={p} />}
-                <p className={styles.notes}>{p.notes}</p>
-              </li>
-            )
-          })}
-        </ul>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              {table.getHeaderGroups().map((hg) => (
-                <tr key={hg.id}>
-                  {hg.headers.map((h) => {
-                    const sorted = h.column.getIsSorted()
+      {/* Table or cards depends on the screen width, so the list renders once the page runs in the browser. */}
+      <Show when={isMobile() !== undefined}>
+        <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
+          <Show
+            when={!isMobile()}
+            fallback={
+              <ul class={styles.cards}>
+                <For each={rows()}>
+                  {(row) => {
+                    const p = row.original
                     return (
-                      <th
-                        key={h.id}
-                        aria-sort={
-                          sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined
-                        }
-                      >
-                        {h.column.getCanSort() ? (
-                          <button
-                            type="button"
-                            className={styles.sortBtn}
-                            onClick={h.column.getToggleSortingHandler()}
-                          >
-                            {flexRender(h.column.columnDef.header, h.getContext())}
-                            <span className={styles.sortIcon} aria-hidden>
-                              {sorted === 'asc' ? '▲' : sorted === 'desc' ? '▼' : '↕'}
-                            </span>
-                          </button>
-                        ) : (
-                          flexRender(h.column.columnDef.header, h.getContext())
-                        )}
-                      </th>
+                      <li class={styles.card}>
+                        <div class={styles.cardTop}>
+                          <span class={styles.player}>{p.player}</span>
+                          <StatusBadge status={p.status} />
+                        </div>
+                        <div class={styles.cardMeta}>
+                          {p.team} · {p.role}
+                        </div>
+                        <Show when={p.vlr || p.liquipedia}>
+                          <Profiles player={p} />
+                        </Show>
+                        <p class={styles.notes}>{p.notes}</p>
+                      </li>
                     )
-                  })}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id}>
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className={styles[`col_${cell.column.id}`]}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <footer className={styles.footer}>© {new Date().getFullYear()} fandok</footer>
+                  }}
+                </For>
+              </ul>
+            }
+          >
+            <div class={styles.tableWrap}>
+              <table class={styles.table}>
+                <thead>
+                  <For each={table.getHeaderGroups()}>
+                    {(hg) => (
+                      <tr>
+                        <For each={hg.headers}>
+                          {(h) => {
+                            const sorted = () => h.column.getIsSorted()
+                            return (
+                              <th
+                                aria-sort={
+                                  sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
+                                }
+                              >
+                                <Show
+                                  when={h.column.getCanSort()}
+                                  fallback={flexRender(h.column.columnDef.header, h.getContext())}
+                                >
+                                  <button
+                                    type="button"
+                                    class={styles.sortBtn}
+                                    onClick={(e) => h.column.getToggleSortingHandler()?.(e)}
+                                  >
+                                    {flexRender(h.column.columnDef.header, h.getContext())}
+                                    <span class={styles.sortIcon} aria-hidden="true">
+                                      {sorted() === 'asc' ? '▲' : sorted() === 'desc' ? '▼' : '↕'}
+                                    </span>
+                                  </button>
+                                </Show>
+                              </th>
+                            )
+                          }}
+                        </For>
+                      </tr>
+                    )}
+                  </For>
+                </thead>
+                <tbody>
+                  <For each={rows()}>
+                    {(row) => (
+                      <tr>
+                        <For each={row.getVisibleCells()}>
+                          {(cell) => (
+                            <td class={styles[`col_${cell.column.id}`]}>
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </td>
+                          )}
+                        </For>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+          </Show>
+        </Show>
+      </Show>
+      <footer class={styles.footer}>© {year()} fandok</footer>
     </main>
   )
 }

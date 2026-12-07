@@ -1,11 +1,11 @@
 // Offline cache for the /lomba-sihir page only (registered with scope "/lomba-sihir").
 // Navigations: network first (short timeout), fall back to the cached page.
 // Hashed build assets: cache first.
-const CACHE = 'lomba-sihir-v1'
+const CACHE = 'lomba-sihir-v2' // v2: assets moved to /_build/assets/ (SolidStart)
 const PAGE = '/lomba-sihir'
 const MATCH = { ignoreVary: true } // hosts may send "Vary: Origin"; hashed assets never change
 
-// The SPA is served via 404.html on GitHub Pages, so a 404 is still the app if it is our HTML.
+// The page is prerendered (lomba-sihir.html), but a 404 (404.html) is still the app if it is our HTML.
 // Checking for the root div filters out captive-portal and error pages.
 async function appHtml(res) {
   if (!(res.ok || res.status === 404)) return null
@@ -16,7 +16,7 @@ async function appHtml(res) {
 
 async function cachePageAndAssets(html) {
   const cache = await caches.open(CACHE)
-  const urls = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+|\/favicon\.svg)"/g)].map((m) => m[1])
+  const urls = [...html.matchAll(/(?:src|href)="(\/_build\/assets\/[^"]+|\/favicon\.svg)"/g)].map((m) => m[1])
   // Cache every asset first; only then swap the page, so the cached page never points at missing files.
   await Promise.all(urls.map(async (u) => {
     if (await cache.match(u, MATCH)) return
@@ -28,7 +28,7 @@ async function cachePageAndAssets(html) {
   // Drop assets from older builds.
   const keep = new Set(urls.map((u) => new URL(u, self.location.origin).href))
   for (const req of await cache.keys()) {
-    if (new URL(req.url).pathname.startsWith('/assets/') && !keep.has(req.url)) await cache.delete(req)
+    if (new URL(req.url).pathname.startsWith('/_build/assets/') && !keep.has(req.url)) await cache.delete(req)
   }
 }
 
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  if (url.pathname.startsWith('/assets/') || url.pathname === '/favicon.svg') {
+  if (url.pathname.startsWith('/_build/assets/') || url.pathname === '/favicon.svg') {
     event.respondWith((async () => {
       const cached = await caches.match(req, MATCH)
       if (cached) return cached

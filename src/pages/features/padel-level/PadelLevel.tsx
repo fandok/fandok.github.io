@@ -1,22 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type Ref } from 'react'
-import {
-  Badge,
-  Box,
-  Button,
-  ChakraProvider,
-  Checkbox,
-  Field,
-  Flex,
-  Heading,
-  HStack,
-  IconButton,
-  Input,
-  Progress,
-  Stack,
-  Text,
-} from '@chakra-ui/react'
+import { createContext, createEffect, createSignal, For, on, onMount, Show, useContext, type Accessor, type JSX } from 'solid-js'
 import { toBlob } from 'html-to-image'
-import { PADEL_SCOPE_CLASS, padelSystem } from './chakraSystem'
+import styles from './PadelLevel.module.css'
 
 // ─── Language ───────────────────────────────────────────────────────────────
 
@@ -648,10 +632,11 @@ const UI: Record<Lang, UiText> = {
   },
 }
 
-const LangContext = createContext<Lang>('en')
+
+const LangContext = createContext<Accessor<Lang>>((): Lang => 'en')
 function useLang() {
   const lang = useContext(LangContext)
-  return { lang, t: UI[lang] }
+  return { lang, t: () => UI[lang()] }
 }
 
 // ─── Scoring ────────────────────────────────────────────────────────────────
@@ -778,27 +763,68 @@ function downloadBlob(blob: Blob, fileName: string) {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-// ─── Dark mode (follows the OS, like the rest of the site) ─────────────────
+// ─── UI primitives (replace the Chakra components this page used) ─────────
 
-const darkQuery = '(prefers-color-scheme: dark)'
-function subscribeDark(cb: () => void) {
-  const mq = window.matchMedia(darkQuery)
-  mq.addEventListener('change', cb)
-  return () => mq.removeEventListener('change', cb)
+type BtnProps = {
+  variant?: 'solid' | 'subtle' | 'outline' | 'ghost'
+  palette?: 'green' | 'gray' | 'orange'
+  size?: 'xs' | 'sm' | 'md' | 'xl'
+  class?: string
+  loading?: boolean
+  disabled?: boolean
+  onClick?: () => void
+  children: JSX.Element
+} & Pick<JSX.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'aria-pressed' | 'aria-expanded' | 'aria-controls'>
+
+const VARIANT_CLASS = { solid: '', subtle: styles.subtleBtn, outline: styles.outline, ghost: styles.ghost }
+const PALETTE_CLASS = { green: '', gray: styles.gray, orange: styles.orange }
+const SIZE_CLASS = { xs: styles.xsBtn, sm: styles.smBtn, md: '', xl: styles.xlBtn }
+
+function Btn(props: BtnProps) {
+  const cls = () =>
+    [
+      styles.btn,
+      VARIANT_CLASS[props.variant ?? 'solid'],
+      PALETTE_CLASS[props.palette ?? 'green'],
+      SIZE_CLASS[props.size ?? 'md'],
+      props.class ?? '',
+    ].join(' ')
+  return (
+    <button
+      type="button"
+      class={cls()}
+      disabled={props.disabled || props.loading}
+      aria-busy={props.loading || undefined}
+      aria-label={props['aria-label']}
+      aria-pressed={props['aria-pressed']}
+      aria-expanded={props['aria-expanded']}
+      aria-controls={props['aria-controls']}
+      onClick={() => props.onClick?.()}
+    >
+      <Show when={props.loading} fallback={props.children}>
+        <span class={styles.spinner} aria-hidden="true" />
+      </Show>
+    </button>
+  )
 }
-const getDark = () => window.matchMedia(darkQuery).matches
 
 // ─── Page ───────────────────────────────────────────────────────────────────
 
 type View = 'intro' | 'form' | 'result'
 
 export default function PadelLevel() {
-  const dark = useSyncExternalStore(subscribeDark, getDark, () => false)
-  const [lang, setLang] = useState<Lang>(loadLang)
-  const [view, setView] = useState<View>('intro')
-  const [draft, setDraft] = useState<Draft | null>(loadDraft)
-  const [last, setLast] = useState<Assessment | null>(loadLast)
-  const [shown, setShown] = useState<Assessment | null>(null)
+  const [lang, setLang] = createSignal<Lang>('en')
+  const [view, setView] = createSignal<View>('intro')
+  const [draft, setDraft] = createSignal<Draft | null>(null)
+  const [last, setLast] = createSignal<Assessment | null>(null)
+  const [shown, setShown] = createSignal<Assessment | null>(null)
+
+  // The page is prerendered without saved data; load it once it runs in the browser.
+  onMount(() => {
+    setLang(loadLang())
+    setDraft(loadDraft())
+    setLast(loadLast())
+  })
 
   const changeLang = (next: Lang) => {
     setLang(next)
@@ -816,8 +842,8 @@ export default function PadelLevel() {
   }
 
   const startNew = () => {
-    if (draft && !window.confirm(UI[lang].confirmDiscard)) return
-    updateDraft({ name: last?.name ?? '', ticked: [], step: 0, updatedAt: new Date().toISOString() })
+    if (draft() && !window.confirm(UI[lang()].confirmDiscard)) return
+    updateDraft({ name: last()?.name ?? '', ticked: [], step: 0, updatedAt: new Date().toISOString() })
     show('form')
   }
 
@@ -831,85 +857,70 @@ export default function PadelLevel() {
   }
 
   return (
-    <ChakraProvider value={padelSystem}>
-      <LangContext value={lang}>
-        <Box
-          className={`${PADEL_SCOPE_CLASS}${dark ? ' dark' : ''}`}
-          lang={lang}
-          bg="bg"
-          color="fg"
-          textAlign="left"
-          flex="1"
-          colorPalette="green"
-          style={{ colorScheme: dark ? 'dark' : 'light' }}
-        >
-          <Box maxW="720px" mx="auto" px={{ base: 4, md: 6 }} py={{ base: 4, md: 8 }}>
-            <Flex justify="flex-end" mb={2}>
-              <LanguageSwitch lang={lang} onChange={changeLang} />
-            </Flex>
+    <LangContext.Provider value={lang}>
+      <div class={styles.scope} lang={lang()}>
+        <div class={styles.container}>
+          <div class={styles.langRow}>
+            <LanguageSwitch lang={lang()} onChange={changeLang} />
+          </div>
 
-            {view === 'intro' && (
-              <Intro
-                draft={draft}
-                last={last}
-                onStart={startNew}
-                onResume={() => show('form')}
-                onViewLast={() => {
-                  setShown(last)
-                  show('result')
-                }}
-              />
-            )}
+          <Show when={view() === 'intro'}>
+            <Intro
+              draft={draft()}
+              last={last()}
+              onStart={startNew}
+              onResume={() => show('form')}
+              onViewLast={() => {
+                setShown(last())
+                show('result')
+              }}
+            />
+          </Show>
 
-            {view === 'form' && draft && (
+          <Show when={view() === 'form' && draft()}>
+            {(d) => (
               <AssessmentForm
-                draft={draft}
+                draft={d()}
                 onChange={(next) => updateDraft({ ...next, updatedAt: new Date().toISOString() })}
                 onExit={() => setView('intro')}
                 onFinish={finish}
               />
             )}
+          </Show>
 
-            {view === 'result' && shown && (
-              <ResultView assessment={shown} onRetake={startNew} onHome={() => setView('intro')} />
-            )}
-          </Box>
-        </Box>
-      </LangContext>
-    </ChakraProvider>
+          <Show when={view() === 'result' && shown()}>
+            {(a) => <ResultView assessment={a()} onRetake={startNew} onHome={() => setView('intro')} />}
+          </Show>
+        </div>
+      </div>
+    </LangContext.Provider>
   )
 }
 
-function LanguageSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
+function LanguageSwitch(props: { lang: Lang; onChange: (l: Lang) => void }) {
   const { t } = useLang()
   return (
-    <HStack gap={0} borderWidth="1px" rounded="full" p="2px" role="group" aria-label={t.languageLabel}>
-      {LANGS.map((l) => (
-        <Button
-          key={l}
-          size="xs"
-          rounded="full"
-          px={3}
-          variant={l === lang ? 'solid' : 'ghost'}
-          aria-pressed={l === lang}
-          onClick={() => onChange(l)}
-        >
-          {l === 'en' ? 'EN' : 'ID'}
-        </Button>
-      ))}
-    </HStack>
+    <div class={styles.langSwitch} role="group" aria-label={t().languageLabel}>
+      <For each={LANGS}>
+        {(l) => (
+          <Btn
+            size="xs"
+            class={styles.pill}
+            variant={l === props.lang ? 'solid' : 'ghost'}
+            aria-pressed={l === props.lang}
+            onClick={() => props.onChange(l)}
+          >
+            {l === 'en' ? 'EN' : 'ID'}
+          </Btn>
+        )}
+      </For>
+    </div>
   )
 }
 
 // ─── Intro ──────────────────────────────────────────────────────────────────
 
-function Intro({
-  draft,
-  last,
-  onStart,
-  onResume,
-  onViewLast,
-}: {
+function Intro(props: {
   draft: Draft | null
   last: Assessment | null
   onStart: () => void
@@ -917,83 +928,78 @@ function Intro({
   onViewLast: () => void
 }) {
   const { lang, t } = useLang()
-  const lastResult = last ? scoreAssessment(last.ticked) : null
+  const lastResult = () => (props.last ? scoreAssessment(props.last.ticked) : null)
 
   return (
-    <Stack gap={6}>
-      <Stack gap={2}>
-        <Text fontSize="4xl" lineHeight="1">
-          🎾
-        </Text>
-        <Heading as="h1" size={{ base: '3xl', md: '4xl' }} letterSpacing="tight">
-          {t.title}
-        </Heading>
-        <Text color="fg.muted" fontSize="lg">
-          {t.intro}
-        </Text>
-      </Stack>
+    <div class={`${styles.stack} ${styles.g6}`}>
+      <div class={`${styles.stack} ${styles.g2}`}>
+        <p class={styles.emoji}>🎾</p>
+        <h1 class={styles.h1}>{t().title}</h1>
+        <p class={styles.lead}>{t().intro}</p>
+      </div>
 
-      <HStack gap={2} wrap="wrap">
-        {CATEGORIES.map((c) => (
-          <Badge key={c.id} size="lg" variant="subtle" colorPalette="gray">
-            {c.emoji} {c.name[lang]}
-          </Badge>
-        ))}
-      </HStack>
+      <div class={styles.row}>
+        <For each={CATEGORIES}>
+          {(c) => (
+            <span class={styles.badge}>
+              {c.emoji} {c.name[lang()]}
+            </span>
+          )}
+        </For>
+      </div>
 
-      {draft && (
-        <Box borderWidth="1px" borderColor="orange.muted" bg="orange.subtle" rounded="xl" p={4}>
-          <Text fontWeight="semibold">{t.draftTitle}</Text>
-          <Text fontSize="sm" color="fg.muted" mb={3}>
-            {t.draftMeta(formatDate(draft.updatedAt, lang), draft.step + 1, CATEGORIES.length, draft.ticked.length)}
-          </Text>
-          <HStack gap={2} wrap="wrap">
-            <Button colorPalette="orange" onClick={onResume}>
-              {t.continueDraft}
-            </Button>
-            <Button variant="outline" onClick={onStart}>
-              {t.startOver}
-            </Button>
-          </HStack>
-        </Box>
-      )}
+      <Show
+        when={props.draft}
+        fallback={
+          <Btn size="xl" class={styles.startBtn} onClick={props.onStart}>
+            {t().start}
+          </Btn>
+        }
+      >
+        {(draft) => (
+          <div class={styles.boxOrange}>
+            <p class={styles.semibold}>{t().draftTitle}</p>
+            <p class={`${styles.sm} ${styles.muted} ${styles.mb3}`}>
+              {t().draftMeta(formatDate(draft().updatedAt, lang()), draft().step + 1, CATEGORIES.length, draft().ticked.length)}
+            </p>
+            <div class={styles.row}>
+              <Btn palette="orange" onClick={props.onResume}>
+                {t().continueDraft}
+              </Btn>
+              <Btn variant="outline" onClick={props.onStart}>
+                {t().startOver}
+              </Btn>
+            </div>
+          </div>
+        )}
+      </Show>
 
-      {!draft && (
-        <Button size="xl" onClick={onStart} alignSelf={{ base: 'stretch', sm: 'flex-start' }}>
-          {t.start}
-        </Button>
-      )}
+      <Show when={props.last && lastResult()}>
+        {(result) => (
+          <div class={styles.box}>
+            <p class={`${styles.sm} ${styles.muted}`}>{t().lastResult(formatDate(props.last!.completedAt, lang()))}</p>
+            <div class={`${styles.between} ${styles.g3}`} style={{ 'margin-top': '0.25rem', 'flex-wrap': 'wrap' }}>
+              <p class={styles.bigLevel}>
+                {t().level} {formatLevel(result().level)}{' '}
+                <span class={styles.bigLevelMeta}>
+                  · {bandFor(result().level).title[lang()]} · {result().total}/{MAX_SCORE}
+                </span>
+              </p>
+              <Btn variant="outline" onClick={props.onViewLast}>
+                {t().viewResult}
+              </Btn>
+            </div>
+          </div>
+        )}
+      </Show>
 
-      {last && lastResult && (
-        <Box borderWidth="1px" rounded="xl" p={4}>
-          <Text fontSize="sm" color="fg.muted">
-            {t.lastResult(formatDate(last.completedAt, lang))}
-          </Text>
-          <Flex align="center" justify="space-between" gap={3} mt={1} wrap="wrap">
-            <Text fontSize="2xl" fontWeight="bold">
-              {t.level} {formatLevel(lastResult.level)}{' '}
-              <Text as="span" fontSize="md" fontWeight="normal" color="fg.muted">
-                · {bandFor(lastResult.level).title[lang]} · {lastResult.total}/{MAX_SCORE}
-              </Text>
-            </Text>
-            <Button variant="outline" onClick={onViewLast}>
-              {t.viewResult}
-            </Button>
-          </Flex>
-        </Box>
-      )}
-
-      <Stack gap={2} fontSize="sm" color="fg.muted">
-        <Text fontWeight="semibold" color="fg">
-          {t.howItWorks}
-        </Text>
-        {t.howItems.map((line) => (
-          <Text key={line}>• {line}</Text>
-        ))}
-      </Stack>
+      <div class={styles.howItWorks}>
+        <p>{t().howItWorks}</p>
+        <For each={t().howItems}>{(line) => <p>• {line}</p>}</For>
+      </div>
 
       <Glossary />
-    </Stack>
+    </div>
   )
 }
 
@@ -1001,17 +1007,19 @@ function Intro({
 
 const termName = (id: TermId, lang: Lang) => (lang === 'id' && GLOSSARY[id].nameId) || GLOSSARY[id].name
 
-function TermDefinitions({ terms, id }: { terms: TermId[]; id?: string }) {
+function TermDefinitions(props: { terms: TermId[]; id?: string }) {
   const { lang } = useLang()
   return (
-    <Stack id={id} gap={2} bg="bg.muted" rounded="md" p={3} fontSize="sm">
-      {terms.map((term) => (
-        <Box key={term}>
-          <Text fontWeight="semibold">{termName(term, lang)}</Text>
-          <Text color="fg.muted">{GLOSSARY[term].def[lang]}</Text>
-        </Box>
-      ))}
-    </Stack>
+    <div id={props.id} class={styles.defs}>
+      <For each={props.terms}>
+        {(term) => (
+          <div>
+            <p class={styles.semibold}>{termName(term, lang())}</p>
+            <p class={styles.muted}>{GLOSSARY[term].def[lang()]}</p>
+          </div>
+        )}
+      </For>
+    </div>
   )
 }
 
@@ -1019,235 +1027,225 @@ const ALL_TERMS = Object.keys(GLOSSARY) as TermId[]
 
 function Glossary() {
   const { lang, t } = useLang()
-  const [open, setOpen] = useState(false)
-  const sorted = [...ALL_TERMS].sort((a, b) => termName(a, lang).localeCompare(termName(b, lang), lang))
+  const [open, setOpen] = createSignal(false)
+  const sorted = () => [...ALL_TERMS].sort((a, b) => termName(a, lang()).localeCompare(termName(b, lang()), lang()))
   return (
-    <Stack gap={3}>
-      <Button
+    <div class={`${styles.stack} ${styles.g3}`}>
+      <Btn
         variant="outline"
-        colorPalette="gray"
-        alignSelf="flex-start"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
+        palette="gray"
+        class={styles.selfStart}
+        aria-expanded={open()}
+        onClick={() => setOpen(!open())}
       >
-        {open ? t.glossaryHide : `${t.glossaryTitle} (${ALL_TERMS.length})`}
-      </Button>
-      {open && <TermDefinitions terms={sorted} />}
-    </Stack>
+        {open() ? t().glossaryHide : `${t().glossaryTitle} (${ALL_TERMS.length})`}
+      </Btn>
+      <Show when={open()}>
+        <TermDefinitions terms={sorted()} />
+      </Show>
+    </div>
   )
 }
 
 // ─── Form ───────────────────────────────────────────────────────────────────
 
-function AssessmentForm({
-  draft,
-  onChange,
-  onExit,
-  onFinish,
-}: {
+function AssessmentForm(props: {
   draft: Draft
   onChange: (d: Draft) => void
   onExit: () => void
   onFinish: (d: Draft) => void
 }) {
   const { lang, t } = useLang()
-  const category = CATEGORIES[draft.step]
-  const ticked = new Set(draft.ticked)
-  const isLast = draft.step === CATEGORIES.length - 1
-  const catScore = category.positives.filter((i) => ticked.has(i.id)).length
+  const category = () => CATEGORIES[props.draft.step]
+  const ticked = () => new Set(props.draft.ticked)
+  const isLast = () => props.draft.step === CATEGORIES.length - 1
+  const catScore = () => category().positives.filter((i) => ticked().has(i.id)).length
 
-  const toggle = (id: string, on: boolean) => {
-    const next = on ? [...draft.ticked.filter((x) => x !== id), id] : draft.ticked.filter((x) => x !== id)
-    onChange({ ...draft, ticked: next })
+  const toggle = (id: string, checked: boolean) => {
+    const rest = props.draft.ticked.filter((x) => x !== id)
+    props.onChange({ ...props.draft, ticked: checked ? [...rest, id] : rest })
   }
 
   const goTo = (step: number) => {
-    onChange({ ...draft, step })
+    props.onChange({ ...props.draft, step })
     window.scrollTo(0, 0)
   }
 
   return (
-    <Stack gap={5}>
-      <Stack gap={3}>
-        <Flex justify="space-between" align="center" gap={2}>
-          <Text fontSize="sm" color="fg.muted">
-            {t.stepOf(draft.step + 1, CATEGORIES.length)}
-          </Text>
-          <Button size="xs" variant="ghost" onClick={onExit}>
-            {t.saveExit}
-          </Button>
-        </Flex>
-        <Progress.Root value={((draft.step + 1) / CATEGORIES.length) * 100} size="sm" rounded="full">
-          <Progress.Track rounded="full">
-            <Progress.Range />
-          </Progress.Track>
-        </Progress.Root>
-        <HStack gap={2} wrap="wrap">
-          {CATEGORIES.map((c, i) => (
-            <Button
-              key={c.id}
-              size="xs"
-              variant={i === draft.step ? 'solid' : 'subtle'}
-              colorPalette={i === draft.step ? 'green' : 'gray'}
-              onClick={() => goTo(i)}
-            >
-              {c.emoji} {c.name[lang]}
-            </Button>
-          ))}
-        </HStack>
-      </Stack>
+    <div class={`${styles.stack} ${styles.g5}`}>
+      <div class={`${styles.stack} ${styles.g3}`}>
+        <div class={styles.between}>
+          <p class={`${styles.sm} ${styles.muted}`}>{t().stepOf(props.draft.step + 1, CATEGORIES.length)}</p>
+          <Btn size="xs" variant="ghost" onClick={props.onExit}>
+            {t().saveExit}
+          </Btn>
+        </div>
+        <div
+          class={styles.progress}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(((props.draft.step + 1) / CATEGORIES.length) * 100)}
+        >
+          <div class={styles.progressRange} style={{ width: `${((props.draft.step + 1) / CATEGORIES.length) * 100}%` }} />
+        </div>
+        <div class={styles.row}>
+          <For each={CATEGORIES}>
+            {(c, i) => (
+              <Btn
+                size="xs"
+                variant={i() === props.draft.step ? 'solid' : 'subtle'}
+                palette={i() === props.draft.step ? 'green' : 'gray'}
+                onClick={() => goTo(i())}
+              >
+                {c.emoji} {c.name[lang()]}
+              </Btn>
+            )}
+          </For>
+        </div>
+      </div>
 
-      {draft.step === 0 && (
-        <Field.Root>
-          <Field.Label>{t.nameLabel}</Field.Label>
-          <Input
-            value={draft.name}
+      <Show when={props.draft.step === 0}>
+        <label class={styles.field}>
+          <span class={styles.fieldLabel}>{t().nameLabel}</span>
+          <input
+            class={styles.input}
+            value={props.draft.name}
             maxLength={40}
-            placeholder={t.namePlaceholder}
-            onChange={(e) => onChange({ ...draft, name: e.target.value })}
+            placeholder={t().namePlaceholder}
+            onInput={(e) => props.onChange({ ...props.draft, name: e.currentTarget.value })}
           />
-        </Field.Root>
-      )}
+        </label>
+      </Show>
 
-      <Stack gap={1}>
-        <Heading as="h2" size="2xl">
-          {category.emoji} {category.name[lang]}
-        </Heading>
-        <Text color="fg.muted">{category.blurb[lang]}</Text>
-      </Stack>
+      <div class={`${styles.stack} ${styles.g1}`}>
+        <h2 class={styles.h2}>
+          {category().emoji} {category().name[lang()]}
+        </h2>
+        <p class={styles.muted}>{category().blurb[lang()]}</p>
+      </div>
 
-      <Box borderWidth="1px" borderColor="red.muted" bg="red.subtle" rounded="xl" p={4}>
-        <Text fontWeight="semibold" color="red.fg">
-          {t.redFlagsTitle}
-        </Text>
-        <Text fontSize="sm" color="fg.muted" mb={3}>
-          {t.redFlagsHint}
-        </Text>
-        <ChecklistGroup items={category.anchors} ticked={ticked} onToggle={toggle} palette="red" />
-      </Box>
+      <div class={styles.boxRed}>
+        <p class={`${styles.semibold} ${styles.redFg}`}>{t().redFlagsTitle}</p>
+        <p class={`${styles.sm} ${styles.muted} ${styles.mb3}`}>{t().redFlagsHint}</p>
+        <ChecklistGroup items={category().anchors} ticked={ticked()} onToggle={toggle} palette="red" />
+      </div>
 
-      <Box borderWidth="1px" rounded="xl" p={4}>
-        <Flex justify="space-between" align="baseline" mb={3} gap={2}>
-          <Text fontWeight="semibold">{t.skillsTitle}</Text>
-          <Text fontSize="sm" color="fg.muted" whiteSpace="nowrap">
-            {catScore}/{category.positives.length}
-          </Text>
-        </Flex>
-        <ChecklistGroup items={category.positives} ticked={ticked} onToggle={toggle} palette="green" />
-      </Box>
+      <div class={styles.box}>
+        <div class={`${styles.between} ${styles.mb3}`} style={{ 'align-items': 'baseline' }}>
+          <p class={styles.semibold}>{t().skillsTitle}</p>
+          <p class={`${styles.sm} ${styles.muted} ${styles.nowrap}`}>
+            {catScore()}/{category().positives.length}
+          </p>
+        </div>
+        <ChecklistGroup items={category().positives} ticked={ticked()} onToggle={toggle} palette="green" />
+      </div>
 
-      <Flex gap={3} justify="space-between">
-        <Button variant="outline" disabled={draft.step === 0} onClick={() => goTo(draft.step - 1)}>
-          {t.back}
-        </Button>
-        {isLast ? (
-          <Button onClick={() => onFinish(draft)}>{t.seeLevel}</Button>
-        ) : (
-          <Button onClick={() => goTo(draft.step + 1)}>{t.next(CATEGORIES[draft.step + 1].name[lang])}</Button>
-        )}
-      </Flex>
+      <div class={`${styles.between} ${styles.g3}`}>
+        <Btn variant="outline" disabled={props.draft.step === 0} onClick={() => goTo(props.draft.step - 1)}>
+          {t().back}
+        </Btn>
+        <Show
+          when={isLast()}
+          fallback={
+            <Btn onClick={() => goTo(props.draft.step + 1)}>{t().next(CATEGORIES[props.draft.step + 1].name[lang()])}</Btn>
+          }
+        >
+          <Btn onClick={() => props.onFinish(props.draft)}>{t().seeLevel}</Btn>
+        </Show>
+      </div>
 
       <Glossary />
-    </Stack>
+    </div>
   )
 }
 
-function ChecklistGroup({
-  items,
-  ticked,
-  onToggle,
-  palette,
-}: {
+function ChecklistGroup(props: {
   items: Item[]
   ticked: Set<string>
-  onToggle: (id: string, on: boolean) => void
+  onToggle: (id: string, checked: boolean) => void
   palette: 'red' | 'green'
 }) {
   const { lang, t } = useLang()
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = createSignal<string | null>(null)
   return (
-    <Stack gap={1}>
-      {items.map((item) => {
-        const open = openId === item.id
-        return (
-          <Box key={item.id}>
-            <Flex align="flex-start" gap={1}>
-              <Checkbox.Root
-                checked={ticked.has(item.id)}
-                onCheckedChange={(e) => onToggle(item.id, e.checked === true)}
-                colorPalette={palette}
-                alignItems="flex-start"
-                flex="1"
-                py={1.5}
-                px={2}
-                ml={-2}
-                rounded="md"
-                cursor="pointer"
-                _hover={{ bg: 'bg.muted' }}
-              >
-                <Checkbox.HiddenInput />
-                <Checkbox.Control mt="2px" />
-                <Checkbox.Label fontWeight="normal">{item.text[lang]}</Checkbox.Label>
-              </Checkbox.Root>
-              {item.terms && (
-                <IconButton
-                  aria-label={`${t.termsButton} ${item.terms.map((term) => termName(term, lang)).join(', ')}`}
-                  aria-expanded={open}
-                  aria-controls={`defs-${item.id}`}
-                  size="sm"
-                  rounded="full"
-                  variant={open ? 'solid' : 'subtle'}
-                  colorPalette={open ? 'green' : 'gray'}
-                  onClick={() => setOpenId(open ? null : item.id)}
-                >
-                  ?
-                </IconButton>
-              )}
-            </Flex>
-            {open && item.terms && (
-              <Box pl={6} pb={2}>
-                <TermDefinitions id={`defs-${item.id}`} terms={item.terms} />
-              </Box>
-            )}
-          </Box>
-        )
-      })}
-    </Stack>
+    <div class={`${styles.stack} ${styles.g1}`}>
+      <For each={props.items}>
+        {(item) => {
+          const open = () => openId() === item.id
+          return (
+            <div>
+              <div class={styles.checkRow}>
+                <label class={`${styles.check} ${props.palette === 'red' ? styles.checkRed : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={props.ticked.has(item.id)}
+                    onChange={(e) => props.onToggle(item.id, e.currentTarget.checked)}
+                  />
+                  <span>{item.text[lang()]}</span>
+                </label>
+                <Show when={item.terms}>
+                  {(terms) => (
+                    <Btn
+                      aria-label={`${t().termsButton} ${terms().map((term) => termName(term, lang())).join(', ')}`}
+                      aria-expanded={open()}
+                      aria-controls={`defs-${item.id}`}
+                      size="sm"
+                      class={styles.round}
+                      variant={open() ? 'solid' : 'subtle'}
+                      palette={open() ? 'green' : 'gray'}
+                      onClick={() => setOpenId(open() ? null : item.id)}
+                    >
+                      ?
+                    </Btn>
+                  )}
+                </Show>
+              </div>
+              <Show when={open() && item.terms}>
+                {(terms) => (
+                  <div class={styles.defsIndent}>
+                    <TermDefinitions id={`defs-${item.id}`} terms={terms()} />
+                  </div>
+                )}
+              </Show>
+            </div>
+          )
+        }}
+      </For>
+    </div>
   )
 }
 
 // ─── Result ─────────────────────────────────────────────────────────────────
 
-function ResultView({
-  assessment,
-  onRetake,
-  onHome,
-}: {
-  assessment: Assessment
-  onRetake: () => void
-  onHome: () => void
-}) {
+function ResultView(props: { assessment: Assessment; onRetake: () => void; onHome: () => void }) {
   const { lang, t } = useLang()
-  const result = scoreAssessment(assessment.ticked)
-  const band = bandFor(result.level)
-  const ticked = new Set(assessment.ticked)
-  const cardRef = useRef<HTMLDivElement>(null)
-  const [busy, setBusy] = useState<'save' | 'share' | null>(null)
-  const [message, setMessage] = useState<string | null>(null)
+  const result = () => scoreAssessment(props.assessment.ticked)
+  const band = () => bandFor(result().level)
+  const [busy, setBusy] = createSignal<'save' | 'share' | null>(null)
+  const [message, setMessage] = createSignal<string | null>(null)
+  let card: HTMLDivElement | undefined
 
-  const withPct = result.categories.map((c) => ({ ...c, pct: c.score / c.max }))
-  const sorted = [...withPct].sort((a, b) => b.pct - a.pct)
-  const strongest = sorted[0]
-  const weakest = sorted[sorted.length - 1]
-  const nextSkills = categoryById(weakest.id)
-    .positives.filter((i) => !ticked.has(i.id))
-    .slice(0, 3)
-  const redFlags = result.categories.flatMap((c) => c.anchorsTicked.map((a) => ({ cat: categoryById(c.id), item: a })))
-  const nextRow = LEVEL_TABLE.find((row) => row.level > result.rawLevel)
-  const pointsToNext = nextRow ? nextRow.min - result.total : 0
+  const summary = () => {
+    const r = result()
+    const ticked = new Set(props.assessment.ticked)
+    const sorted = [...r.categories.map((c) => ({ ...c, pct: c.score / c.max }))].sort((a, b) => b.pct - a.pct)
+    const strongest = sorted[0]
+    const weakest = sorted[sorted.length - 1]
+    const nextRow = LEVEL_TABLE.find((row) => row.level > r.rawLevel)
+    return {
+      strongest,
+      weakest,
+      nextSkills: categoryById(weakest.id)
+        .positives.filter((i) => !ticked.has(i.id))
+        .slice(0, 3),
+      redFlags: r.categories.flatMap((c) => c.anchorsTicked.map((a) => ({ cat: categoryById(c.id), item: a }))),
+      nextRow,
+      pointsToNext: nextRow ? nextRow.min - r.total : 0,
+    }
+  }
 
-  const fileName = `padel-level-${formatLevel(result.level)}.png`
-  const shareText = t.shareText(formatLevel(result.level), band.title[lang], result.total, `${window.location.origin}/padel-level`)
+  const fileName = () => `padel-level-${formatLevel(result().level)}.png`
 
   // Square corners and no outer margin in the exported image: transparent rounded
   // corners show up black in some viewers (e.g. WhatsApp).
@@ -1256,17 +1254,16 @@ function ResultView({
   // Render the card image as soon as the result (or language) shows, so that tapping
   // Share calls navigator.share while the tap still counts as a user gesture (iOS
   // Safari rejects shares that start after a slow await).
-  const blobRef = useRef<Promise<Blob | null> | null>(null)
-  useEffect(() => {
-    if (!cardRef.current) return
-    const pending = toBlob(cardRef.current, renderOptions)
-    pending.catch(() => {}) // handled where it's awaited
-    blobRef.current = pending
-    // renderOptions is constant; re-render only when the card content changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assessment, lang])
-  const getBlob = () =>
-    blobRef.current ?? (cardRef.current ? toBlob(cardRef.current, renderOptions) : Promise.resolve(null))
+  let pendingBlob: Promise<Blob | null> | null = null
+  createEffect(
+    on([() => props.assessment, lang], () => {
+      if (!card) return
+      const pending = toBlob(card, renderOptions)
+      pending.catch(() => {}) // handled where it's awaited
+      pendingBlob = pending
+    }),
+  )
+  const getBlob = () => pendingBlob ?? (card ? toBlob(card, renderOptions) : Promise.resolve(null))
 
   const saveImage = async () => {
     setBusy('save')
@@ -1274,10 +1271,10 @@ function ResultView({
     try {
       const blob = await getBlob()
       if (!blob) throw new Error('no image')
-      downloadBlob(blob, fileName)
-      setMessage(t.saved)
+      downloadBlob(blob, fileName())
+      setMessage(t().saved)
     } catch {
-      setMessage(t.renderFail)
+      setMessage(t().renderFail)
     } finally {
       setBusy(null)
     }
@@ -1289,17 +1286,23 @@ function ResultView({
     try {
       const blob = await getBlob()
       if (!blob) throw new Error('no image')
-      const file = new File([blob], fileName, { type: 'image/png' })
+      const file = new File([blob], fileName(), { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: shareText })
+        const text = t().shareText(
+          formatLevel(result().level),
+          band().title[lang()],
+          result().total,
+          `${window.location.origin}/padel-level`,
+        )
+        await navigator.share({ files: [file], text })
       } else {
         // Desktop browsers usually can't share files: fall back to downloading.
-        downloadBlob(blob, fileName)
-        setMessage(t.shareFallback)
+        downloadBlob(blob, fileName())
+        setMessage(t().shareFallback)
       }
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        setMessage(t.shareFail)
+        setMessage(t().shareFail)
       }
     } finally {
       setBusy(null)
@@ -1307,201 +1310,162 @@ function ResultView({
   }
 
   return (
-    <Stack gap={6}>
-      <ShareCard ref={cardRef} assessment={assessment} result={result} />
+    <div class={`${styles.stack} ${styles.g6}`}>
+      <ShareCard ref={(el) => (card = el)} assessment={props.assessment} result={result()} />
 
-      <Stack gap={2}>
-        <HStack gap={2}>
-          <Button onClick={shareImage} loading={busy === 'share'} flex={{ base: '1', sm: 'initial' }}>
-            {t.shareImage}
-          </Button>
-          <Button variant="outline" onClick={saveImage} loading={busy === 'save'} flex={{ base: '1', sm: 'initial' }}>
-            {t.saveImage}
-          </Button>
-        </HStack>
-        {message && (
-          <Text fontSize="sm" color="fg.muted">
-            {message}
-          </Text>
-        )}
-      </Stack>
+      <div class={`${styles.stack} ${styles.g2}`}>
+        <div class={`${styles.row} ${styles.shareBtns}`} style={{ 'flex-wrap': 'nowrap' }}>
+          <Btn onClick={shareImage} loading={busy() === 'share'}>
+            {t().shareImage}
+          </Btn>
+          <Btn variant="outline" onClick={saveImage} loading={busy() === 'save'}>
+            {t().saveImage}
+          </Btn>
+        </div>
+        <Show when={message()}>
+          <p class={`${styles.sm} ${styles.muted}`}>{message()}</p>
+        </Show>
+      </div>
 
-      <Stack gap={4}>
-        <Heading as="h2" size="xl">
-          {t.summary}
-        </Heading>
-        <Text>{band.description[lang]}</Text>
+      <div class={`${styles.stack} ${styles.g4}`}>
+        <h2 class={styles.h2sm}>{t().summary}</h2>
+        <p>{band().description[lang()]}</p>
 
-        {redFlags.length > 0 && (
-          <Box
-            borderWidth="1px"
-            borderColor={result.capped ? 'red.muted' : 'orange.muted'}
-            bg={result.capped ? 'red.subtle' : 'orange.subtle'}
-            rounded="xl"
-            p={4}
-          >
-            <Text fontWeight="semibold" color={result.capped ? 'red.fg' : undefined}>
-              {result.capped ? t.cappedTitle : t.habitsTitle}
-            </Text>
-            {result.capped && <Text fontSize="sm">{t.cappedBody(formatLevel(result.rawLevel))}</Text>}
-            <Stack gap={1} fontSize="sm" mt={2}>
-              {redFlags.map(({ cat, item }) => (
-                <Text key={item.id}>
-                  • {item.text[lang]}{' '}
-                  <Text as="span" color="fg.muted">
-                    ({cat.name[lang]})
-                  </Text>
-                </Text>
-              ))}
-            </Stack>
-          </Box>
-        )}
+        <Show when={summary().redFlags.length > 0}>
+          <div class={result().capped ? styles.boxRed : styles.boxOrange}>
+            <p class={`${styles.semibold} ${result().capped ? styles.redFg : ''}`}>
+              {result().capped ? t().cappedTitle : t().habitsTitle}
+            </p>
+            <Show when={result().capped}>
+              <p class={styles.sm}>{t().cappedBody(formatLevel(result().rawLevel))}</p>
+            </Show>
+            <div class={`${styles.stack} ${styles.g1} ${styles.sm} ${styles.mt2}`}>
+              <For each={summary().redFlags}>
+                {({ cat, item }) => (
+                  <p>
+                    • {item.text[lang()]} <span class={styles.muted}>({cat.name[lang()]})</span>
+                  </p>
+                )}
+              </For>
+            </div>
+          </div>
+        </Show>
 
-        <Stack gap={3}>
-          {strongest.score > 0 && (
+        <div class={`${styles.stack} ${styles.g3}`}>
+          <Show when={summary().strongest.score > 0}>
             <SummaryRow
-              label={t.strongest}
-              text={`${categoryById(strongest.id).name[lang]}: ${t.skillsOf(strongest.score, strongest.max)}`}
+              label={t().strongest}
+              text={`${categoryById(summary().strongest.id).name[lang()]}: ${t().skillsOf(summary().strongest.score, summary().strongest.max)}`}
             />
-          )}
-          {(weakest.id !== strongest.id || strongest.score === 0) && (
+          </Show>
+          <Show when={summary().weakest.id !== summary().strongest.id || summary().strongest.score === 0}>
             <SummaryRow
-              label={t.focus}
-              text={`${categoryById(weakest.id).name[lang]}: ${t.skillsOf(weakest.score, weakest.max)}`}
+              label={t().focus}
+              text={`${categoryById(summary().weakest.id).name[lang()]}: ${t().skillsOf(summary().weakest.score, summary().weakest.max)}`}
             />
-          )}
-          {nextRow && (
-            <SummaryRow
-              label={t.nextLevel}
-              text={
-                result.capped
-                  ? t.nextCapped(formatLevel(result.rawLevel), pointsToNext, formatLevel(nextRow.level))
-                  : t.nextNormal(pointsToNext, formatLevel(nextRow.level))
-              }
-            />
-          )}
-        </Stack>
+          </Show>
+          <Show when={summary().nextRow}>
+            {(nextRow) => (
+              <SummaryRow
+                label={t().nextLevel}
+                text={
+                  result().capped
+                    ? t().nextCapped(formatLevel(result().rawLevel), summary().pointsToNext, formatLevel(nextRow().level))
+                    : t().nextNormal(summary().pointsToNext, formatLevel(nextRow().level))
+                }
+              />
+            )}
+          </Show>
+        </div>
 
-        {nextSkills.length > 0 && (
-          <Box borderWidth="1px" rounded="xl" p={4}>
-            <Text fontWeight="semibold" mb={2}>
-              {t.workOn(categoryById(weakest.id).name[lang])}
-            </Text>
-            <Stack gap={1} fontSize="sm">
-              {nextSkills.map((sk) => (
-                <Text key={sk.id}>• {sk.text[lang]}</Text>
-              ))}
-            </Stack>
-          </Box>
-        )}
+        <Show when={summary().nextSkills.length > 0}>
+          <div class={styles.box}>
+            <p class={`${styles.semibold} ${styles.mb2}`}>{t().workOn(categoryById(summary().weakest.id).name[lang()])}</p>
+            <div class={`${styles.stack} ${styles.g1} ${styles.sm}`}>
+              <For each={summary().nextSkills}>{(sk) => <p>• {sk.text[lang()]}</p>}</For>
+            </div>
+          </div>
+        </Show>
 
-        <Text fontSize="xs" color="fg.subtle">
-          {t.disclaimer}
-        </Text>
-      </Stack>
+        <p class={`${styles.xs} ${styles.subtle}`}>{t().disclaimer}</p>
+      </div>
 
-      <HStack gap={2} wrap="wrap">
-        <Button variant="outline" onClick={onRetake}>
-          {t.retake}
-        </Button>
-        <Button variant="ghost" onClick={onHome}>
-          {t.backToStart}
-        </Button>
-      </HStack>
-    </Stack>
+      <div class={styles.row}>
+        <Btn variant="outline" onClick={props.onRetake}>
+          {t().retake}
+        </Btn>
+        <Btn variant="ghost" onClick={props.onHome}>
+          {t().backToStart}
+        </Btn>
+      </div>
+    </div>
   )
 }
 
-function SummaryRow({ label, text }: { label: string; text: string }) {
+function SummaryRow(props: { label: string; text: string }) {
   return (
-    <Flex gap={3} direction={{ base: 'column', sm: 'row' }}>
-      <Text fontWeight="semibold" minW="170px">
-        {label}
-      </Text>
-      <Text>{text}</Text>
-    </Flex>
+    <div class={styles.summaryRow}>
+      <p>{props.label}</p>
+      <p>{props.text}</p>
+    </div>
   )
 }
 
 // ─── Share card (exported as an image) ──────────────────────────────────────
 // Fixed colours (not theme tokens) so the image looks the same in light and dark mode.
 
-function ShareCard({ ref, assessment, result }: { ref: Ref<HTMLDivElement>; assessment: Assessment; result: Result }) {
+function ShareCard(props: { ref: (el: HTMLDivElement) => void; assessment: Assessment; result: Result }) {
   const { lang, t } = useLang()
-  const band = bandFor(result.level)
+  const band = () => bandFor(props.result.level)
   return (
-    <Box
-      ref={ref}
-      w="100%"
-      maxW="420px"
-      mx="auto"
-      rounded="2xl"
-      overflow="hidden"
-      color="white"
-      style={{ background: 'linear-gradient(150deg, #0f5132 0%, #198754 55%, #9acd32 100%)' }}
-      p={6}
-    >
-      <Flex justify="space-between" align="flex-start" gap={3}>
-        <Box minW={0}>
-          <Text fontSize="xs" textTransform="uppercase" letterSpacing="widest" opacity={0.85}>
-            {t.cardLabel}
-          </Text>
-          <Text fontSize="lg" fontWeight="semibold" truncate>
-            {assessment.name || t.cardDefaultName}
-          </Text>
-          <Text fontSize="xs" opacity={0.8}>
-            {formatDate(assessment.completedAt, lang)}
-          </Text>
-        </Box>
-        <Text fontSize="3xl" lineHeight="1">
-          🎾
-        </Text>
-      </Flex>
+    <div ref={props.ref} class={styles.card}>
+      <div class={styles.cardTop}>
+        <div class={styles.minW0}>
+          <p class={styles.cardKicker}>{t().cardLabel}</p>
+          <p class={styles.cardName}>{props.assessment.name || t().cardDefaultName}</p>
+          <p class={`${styles.xs} ${styles.o80}`}>{formatDate(props.assessment.completedAt, lang())}</p>
+        </div>
+        <p class={styles.cardEmoji}>🎾</p>
+      </div>
 
-      <Flex align="flex-end" gap={3} mt={5} mb={1}>
-        <Text fontSize="7xl" fontWeight="black" lineHeight="0.9" letterSpacing="tighter">
-          {formatLevel(result.level)}
-        </Text>
-        <Box pb={1}>
-          <Text fontSize="xl" fontWeight="bold" lineHeight="1.1">
-            {band.title[lang]}
-          </Text>
-          <Text fontSize="sm" opacity={0.85}>
-            {t.cardSkills(result.total)}
-          </Text>
-        </Box>
-      </Flex>
-      {result.capped && (
-        <Text fontSize="xs" opacity={0.9} mb={1}>
-          {t.cardCapped(formatLevel(result.rawLevel))}
-        </Text>
-      )}
+      <div class={styles.cardLevelRow}>
+        <p class={styles.cardLevel}>{formatLevel(props.result.level)}</p>
+        <div class={styles.pb1}>
+          <p class={styles.cardBand}>{band().title[lang()]}</p>
+          <p class={`${styles.sm} ${styles.o85}`}>{t().cardSkills(props.result.total)}</p>
+        </div>
+      </div>
+      <Show when={props.result.capped}>
+        <p class={`${styles.xs} ${styles.o90}`} style={{ 'margin-bottom': '0.25rem' }}>
+          {t().cardCapped(formatLevel(props.result.rawLevel))}
+        </p>
+      </Show>
 
-      <Stack gap={2.5} mt={5}>
-        {result.categories.map((c) => {
-          const cat = categoryById(c.id)
-          return (
-            <Box key={c.id}>
-              <Flex justify="space-between" fontSize="sm" mb={1}>
-                <Text>
-                  {cat.emoji} {cat.name[lang]}
-                  {c.anchorsTicked.length > 0 && ' 🚩'}
-                </Text>
-                <Text fontWeight="semibold">
-                  {c.score}/{c.max}
-                </Text>
-              </Flex>
-              <Box h="8px" rounded="full" style={{ background: 'rgba(255,255,255,0.25)' }}>
-                <Box h="100%" rounded="full" style={{ width: `${(c.score / c.max) * 100}%`, background: '#ffffff' }} />
-              </Box>
-            </Box>
-          )
-        })}
-      </Stack>
+      <div class={styles.cardBars}>
+        <For each={props.result.categories}>
+          {(c) => {
+            const cat = categoryById(c.id)
+            return (
+              <div>
+                <div class={styles.cardBarHead}>
+                  <p>
+                    {cat.emoji} {cat.name[lang()]}
+                    {c.anchorsTicked.length > 0 && ' 🚩'}
+                  </p>
+                  <p class={styles.semibold}>
+                    {c.score}/{c.max}
+                  </p>
+                </div>
+                <div class={styles.cardTrack}>
+                  <div class={styles.cardFill} style={{ width: `${(c.score / c.max) * 100}%` }} />
+                </div>
+              </div>
+            )
+          }}
+        </For>
+      </div>
 
-      <Text fontSize="xs" opacity={0.75} mt={5} textAlign="right">
-        fandok.github.io/padel-level
-      </Text>
-    </Box>
+      <p class={styles.cardFooter}>fandok.github.io/padel-level</p>
+    </div>
   )
 }
