@@ -8,13 +8,19 @@ const MATCH = { ignoreVary: true } // hosts may send "Vary: Origin"; hashed asse
 // The page is prerendered (lomba-sihir.html). Only a 200 for this page is worth keeping: a 404
 // (e.g. /lomba-sihir/ with a trailing slash) is the site's NotFound page, and checking for the
 // root div filters out captive-portal and error pages.
-async function appHtml(res) {
-  if (!res.ok) return null
-  const path = new URL(res.url || PAGE, self.location.origin).pathname
-  if (path !== PAGE && path !== PAGE + '.html') return null
+async function siteHtml(res) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return null
   const html = await res.clone().text()
   return html.includes('id="root"') ? html : null
+}
+
+const isPage = (url) => {
+  const path = new URL(url || PAGE, self.location.origin).pathname
+  return path === PAGE || path === PAGE + '.html'
+}
+
+async function appHtml(res) {
+  return res.ok && isPage(res.url) ? siteHtml(res) : null
 }
 
 async function cachePageAndAssets(html) {
@@ -77,8 +83,9 @@ self.addEventListener('fetch', (event) => {
       try {
         // Bad signal at a venue: don't wait forever before showing the cached copy.
         const res = await Promise.race([net, timeout(4000)])
-        // A real answer from the site (this page, or its 404 page for another URL): show it.
-        if (res.ok || res.status === 404) return res
+        // Our own HTML: this page, or the site's 404 page for another URL in scope (e.g. /lomba-sihir/).
+        // Anything else (captive portal, host error page, a 404 for this page mid-deploy): the cached copy.
+        if ((res.ok || (res.status === 404 && !isPage(req.url))) && (await siteHtml(res))) return res
         return (await cached()) || res
       } catch {
         return (await cached()) || net

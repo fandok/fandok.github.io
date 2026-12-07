@@ -6,13 +6,14 @@ import zlib from 'node:zlib'
 const [root, port] = [path.resolve(process.argv[2]), Number(process.argv[3] || 4173)]
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
 function resolve(p) {
-  const f = path.join(root, decodeURIComponent(p))
+  let f
+  try { f = path.join(root, decodeURIComponent(p)) } catch { return [path.join(root, '404.html'), 404] } // bad %-encoding
   if (f !== root && !f.startsWith(root + path.sep)) return [path.join(root, '404.html'), 404] // no ../ out of root
   for (const c of [f, path.join(f, 'index.html'), f + '.html']) if (fs.existsSync(c) && fs.statSync(c).isFile()) return [c, 200]
   return [path.join(root, '404.html'), 404]
 }
 http.createServer((req, res) => {
-  const [file, status] = resolve(new URL(req.url, 'http://x').pathname)
+  const [file, status] = resolve(req.url.split('?')[0]) // not new URL(): it throws on paths like "//"
   let body = fs.readFileSync(file)
   const type = types[path.extname(file)] || 'application/octet-stream'
   const h = { 'content-type': type, 'cache-control': 'max-age=600' }
