@@ -73,6 +73,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (req.mode === 'navigate') {
+    // The scope is a prefix ("/lomba-sihir-sw.js", "/lomba-sihir/" are in it): only this page is ours.
+    if (!isPage(req.url)) return
     const net = fetch(req)
     // Clone before the page consumes the body (this reaction is registered first, so it runs first).
     const copy = net.then((res) => res.clone())
@@ -81,11 +83,13 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cached = () => caches.match(PAGE, MATCH)
       try {
-        // Bad signal at a venue: don't wait forever before showing the cached copy.
+        // Bad signal at a venue: don't wait forever before showing the cached copy. The 4 s budget
+        // covers the headers and reading the body for the check below.
+        const deadline = Date.now() + 4000
         const res = await Promise.race([net, timeout(4000)])
-        // Our own HTML: this page, or the site's 404 page for another URL in scope (e.g. /lomba-sihir/).
-        // Anything else (captive portal, host error page, a 404 for this page mid-deploy): the cached copy.
-        if ((res.ok || (res.status === 404 && !isPage(req.url))) && (await siteHtml(res))) return res
+        if (res.type === 'opaqueredirect') return res // let the browser follow a host redirect
+        // Only our own page; a captive portal, host error page or a 404 mid-deploy gets the cached copy.
+        if (res.ok && (await Promise.race([siteHtml(res), timeout(Math.max(0, deadline - Date.now()))]))) return res
         return (await cached()) || res
       } catch {
         return (await cached()) || net
