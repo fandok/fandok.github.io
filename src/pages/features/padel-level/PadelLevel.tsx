@@ -1,4 +1,8 @@
 import { createContext, createEffect, createSignal, For, on, onMount, Show, useContext, type Accessor, type JSX } from 'solid-js'
+import { Button } from '@kobalte/core/button'
+import { Checkbox } from '@kobalte/core/checkbox'
+import { Collapsible } from '@kobalte/core/collapsible'
+import { ToggleGroup } from '@kobalte/core/toggle-group'
 import { toBlob } from 'html-to-image'
 import styles from './PadelLevel.module.css'
 
@@ -774,37 +778,38 @@ type BtnProps = {
   disabled?: boolean
   onClick?: () => void
   children: JSX.Element
-} & Pick<JSX.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'aria-pressed' | 'aria-expanded' | 'aria-controls'>
+} & Pick<JSX.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label'>
 
 const VARIANT_CLASS = { solid: '', subtle: styles.subtleBtn, outline: styles.outline, ghost: styles.ghost }
 const PALETTE_CLASS = { green: '', gray: styles.gray, orange: styles.orange }
 const SIZE_CLASS = { xs: styles.xsBtn, sm: styles.smBtn, md: '', xl: styles.xlBtn }
 
+type BtnLook = Pick<BtnProps, 'variant' | 'palette' | 'size' | 'class'>
+
+/** Classes for a button look, also used for Kobalte triggers and toggle items styled as buttons. */
+function btnClass(look: BtnLook) {
+  return [
+    styles.btn,
+    VARIANT_CLASS[look.variant ?? 'solid'],
+    PALETTE_CLASS[look.palette ?? 'green'],
+    SIZE_CLASS[look.size ?? 'md'],
+    look.class ?? '',
+  ].join(' ')
+}
+
 function Btn(props: BtnProps) {
-  const cls = () =>
-    [
-      styles.btn,
-      VARIANT_CLASS[props.variant ?? 'solid'],
-      PALETTE_CLASS[props.palette ?? 'green'],
-      SIZE_CLASS[props.size ?? 'md'],
-      props.class ?? '',
-    ].join(' ')
   return (
-    <button
-      type="button"
-      class={cls()}
+    <Button
+      class={btnClass(props)}
       disabled={props.disabled || props.loading}
       aria-busy={props.loading || undefined}
       aria-label={props['aria-label']}
-      aria-pressed={props['aria-pressed']}
-      aria-expanded={props['aria-expanded']}
-      aria-controls={props['aria-controls']}
       onClick={() => props.onClick?.()}
     >
       <Show when={props.loading} fallback={props.children}>
         <span class={styles.spinner} aria-hidden="true" />
       </Show>
-    </button>
+    </Button>
   )
 }
 
@@ -900,21 +905,24 @@ export default function PadelLevel() {
 function LanguageSwitch(props: { lang: Lang; onChange: (l: Lang) => void }) {
   const { t } = useLang()
   return (
-    <div class={styles.langSwitch} role="group" aria-label={t().languageLabel}>
+    <ToggleGroup
+      class={styles.langSwitch}
+      aria-label={t().languageLabel}
+      value={props.lang}
+      // Kobalte reports null when the pressed item is pressed again: keep the language then.
+      onChange={(v) => v && props.onChange(v as Lang)}
+    >
       <For each={LANGS}>
         {(l) => (
-          <Btn
-            size="xs"
-            class={styles.pill}
-            variant={l === props.lang ? 'solid' : 'ghost'}
-            aria-pressed={l === props.lang}
-            onClick={() => props.onChange(l)}
+          <ToggleGroup.Item
+            value={l}
+            class={btnClass({ size: 'xs', class: styles.pill, variant: l === props.lang ? 'solid' : 'ghost' })}
           >
             {l === 'en' ? 'EN' : 'ID'}
-          </Btn>
+          </ToggleGroup.Item>
         )}
       </For>
-    </div>
+    </ToggleGroup>
   )
 }
 
@@ -1007,10 +1015,10 @@ function Intro(props: {
 
 const termName = (id: TermId, lang: Lang) => (lang === 'id' && GLOSSARY[id].nameId) || GLOSSARY[id].name
 
-function TermDefinitions(props: { terms: TermId[]; id?: string }) {
+function TermDefinitions(props: { terms: TermId[] }) {
   const { lang } = useLang()
   return (
-    <div id={props.id} class={styles.defs}>
+    <div class={styles.defs}>
       <For each={props.terms}>
         {(term) => (
           <div>
@@ -1030,20 +1038,14 @@ function Glossary() {
   const [open, setOpen] = createSignal(false)
   const sorted = () => [...ALL_TERMS].sort((a, b) => termName(a, lang()).localeCompare(termName(b, lang()), lang()))
   return (
-    <div class={`${styles.stack} ${styles.g3}`}>
-      <Btn
-        variant="outline"
-        palette="gray"
-        class={styles.selfStart}
-        aria-expanded={open()}
-        onClick={() => setOpen(!open())}
-      >
+    <Collapsible class={`${styles.stack} ${styles.g3}`} open={open()} onOpenChange={setOpen}>
+      <Collapsible.Trigger class={btnClass({ variant: 'outline', palette: 'gray', class: styles.selfStart })}>
         {open() ? t().glossaryHide : `${t().glossaryTitle} (${ALL_TERMS.length})`}
-      </Btn>
-      <Show when={open()}>
+      </Collapsible.Trigger>
+      <Collapsible.Content>
         <TermDefinitions terms={sorted()} />
-      </Show>
-    </div>
+      </Collapsible.Content>
+    </Collapsible>
   )
 }
 
@@ -1174,41 +1176,47 @@ function ChecklistGroup(props: {
         {(item) => {
           const open = () => openId() === item.id
           return (
-            <div>
+            <Collapsible open={open()} onOpenChange={(o) => setOpenId(o ? item.id : null)}>
               <div class={styles.checkRow}>
-                <label class={`${styles.check} ${props.palette === 'red' ? styles.checkRed : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={props.ticked.has(item.id)}
-                    onChange={(e) => props.onToggle(item.id, e.currentTarget.checked)}
-                  />
-                  <span>{item.text[lang()]}</span>
-                </label>
+                <Checkbox
+                  class={`${styles.check} ${props.palette === 'red' ? styles.checkRed : ''}`}
+                  checked={props.ticked.has(item.id)}
+                  onChange={(checked) => props.onToggle(item.id, checked)}
+                >
+                  <Checkbox.Input class={styles.checkInput} />
+                  <Checkbox.Control class={styles.checkControl}>
+                    <Checkbox.Indicator class={styles.checkIndicator}>
+                      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </Checkbox.Indicator>
+                  </Checkbox.Control>
+                  <Checkbox.Label class={styles.checkLabel}>{item.text[lang()]}</Checkbox.Label>
+                </Checkbox>
                 <Show when={item.terms}>
                   {(terms) => (
-                    <Btn
+                    <Collapsible.Trigger
                       aria-label={`${t().termsButton} ${terms().map((term) => termName(term, lang())).join(', ')}`}
-                      aria-expanded={open()}
-                      aria-controls={`defs-${item.id}`}
-                      size="sm"
-                      class={styles.round}
-                      variant={open() ? 'solid' : 'subtle'}
-                      palette={open() ? 'green' : 'gray'}
-                      onClick={() => setOpenId(open() ? null : item.id)}
+                      class={btnClass({
+                        size: 'sm',
+                        class: styles.round,
+                        variant: open() ? 'solid' : 'subtle',
+                        palette: open() ? 'green' : 'gray',
+                      })}
                     >
                       ?
-                    </Btn>
+                    </Collapsible.Trigger>
                   )}
                 </Show>
               </div>
-              <Show when={open() && item.terms}>
+              <Show when={item.terms}>
                 {(terms) => (
-                  <div class={styles.defsIndent}>
-                    <TermDefinitions id={`defs-${item.id}`} terms={terms()} />
-                  </div>
+                  <Collapsible.Content class={styles.defsIndent}>
+                    <TermDefinitions terms={terms()} />
+                  </Collapsible.Content>
                 )}
               </Show>
-            </div>
+            </Collapsible>
           )
         }}
       </For>

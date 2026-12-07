@@ -1,4 +1,6 @@
 import { createSignal, For, Show } from "solid-js"
+import { Collapsible } from "@kobalte/core/collapsible"
+import { ToggleGroup } from "@kobalte/core/toggle-group"
 import styles from "./WorkoutPlan.module.css"
 
 type Scenario = "keep" | "cancel"
@@ -493,20 +495,25 @@ export default function WorkoutPlan() {
 
       <div class={styles.scenarioCard}>
         <p class={styles.scenarioCardLabel}>Gym membership?</p>
-        <div class={styles.scenarioToggle}>
+        <ToggleGroup
+          class={styles.scenarioToggle}
+          aria-label="Gym membership"
+          value={scenario()}
+          // Kobalte reports null when the pressed item is pressed again: keep the scenario then.
+          onChange={(v) => v && setScenario(v as Scenario)}
+        >
           <For each={Object.entries(GYM_SCENARIOS) as [Scenario, (typeof GYM_SCENARIOS)[Scenario]][]}>
             {([key, s]) => (
-              <button
-                onClick={() => setScenario(key)}
+              <ToggleGroup.Item
+                value={key}
                 class={`${styles.scenarioBtn} ${scenario() === key ? styles.scenarioBtnActive : ""}`}
                 style={scenario() === key ? { background: s.color } : undefined}
-                aria-pressed={scenario() === key}
               >
                 {s.icon} {s.label}
-              </button>
+              </ToggleGroup.Item>
             )}
           </For>
-        </div>
+        </ToggleGroup>
         <p class={styles.scenarioDesc} style={{ background: sc().bg }}>
           {sc().desc}
         </p>
@@ -535,13 +542,8 @@ export default function WorkoutPlan() {
           {(phase) => {
             const isPhaseOpen = () => expandedPhase() === phase.id
             return (
-              <div>
-                <button
-                  class={styles.phaseHeader}
-                  style={{ background: phase.accent }}
-                  onClick={() => togglePhase(phase.id)}
-                  aria-expanded={isPhaseOpen()}
-                >
+              <Collapsible open={isPhaseOpen()} onOpenChange={() => togglePhase(phase.id)}>
+                <Collapsible.Trigger class={styles.phaseHeader} style={{ background: phase.accent }}>
                   <div>
                     <div class={styles.phaseName}>{phase.name}</div>
                     <div class={styles.phasePeriod}>{phase.period}</div>
@@ -550,70 +552,68 @@ export default function WorkoutPlan() {
                     <span class={styles.phaseTag}>{phase.tag}</span>
                     <span class={styles.phaseChevron}>{isPhaseOpen() ? "▲" : "▼"}</span>
                   </div>
-                </button>
+                </Collapsible.Trigger>
 
-                <Show when={isPhaseOpen()}>
-                  <div class={styles.weeks}>
-                    <For each={phase.weeks}>
-                      {(week) => {
-                        const isOpen = () => expandedWeek() === `${phase.id}-${week.n}`
-                        const accent = styles[`phase${phase.id}Accent`]
-                        return (
-                          <div class={styles.weekCard}>
-                            <button
-                              class={styles.weekHeader}
-                              style={isOpen() ? { background: `${phase.accent}18` } : undefined}
-                              onClick={() => toggleWeek(phase.id, week.n)}
-                              aria-expanded={isOpen()}
-                            >
-                              <div>
-                                <span class={styles.weekTitle}>Week {week.n}</span>
-                                <span class={styles.weekDates}>{week.dates}</span>
-                                <div class={`${styles.weekFocus} ${accent}`}>📍 {week.focus}</div>
-                              </div>
-                              <span class={`${styles.weekChevron} ${accent}`}>
-                                {isOpen() ? "−" : "+"}
-                              </span>
-                            </button>
+                <Collapsible.Content class={styles.weeks}>
+                  <For each={phase.weeks}>
+                    {(week) => {
+                      const isOpen = () => expandedWeek() === `${phase.id}-${week.n}`
+                      const accent = styles[`phase${phase.id}Accent`]
+                      return (
+                        <Collapsible
+                          class={styles.weekCard}
+                          open={isOpen()}
+                          onOpenChange={() => toggleWeek(phase.id, week.n)}
+                        >
+                          <Collapsible.Trigger
+                            class={styles.weekHeader}
+                            style={isOpen() ? { background: `${phase.accent}18` } : undefined}
+                          >
+                            <div>
+                              <span class={styles.weekTitle}>Week {week.n}</span>
+                              <span class={styles.weekDates}>{week.dates}</span>
+                              <div class={`${styles.weekFocus} ${accent}`}>📍 {week.focus}</div>
+                            </div>
+                            <span class={`${styles.weekChevron} ${accent}`}>
+                              {isOpen() ? "−" : "+"}
+                            </span>
+                          </Collapsible.Trigger>
 
-                            <Show when={isOpen()}>
-                              <div class={styles.days}>
-                                <For each={week.days}>
-                                  {(day) => {
-                                    const d = () => day[scenario()]
-                                    const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
-                                    return (
-                                      <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
-                                        <div class={styles.dayMeta}>
-                                          <div class={styles.dayLabel}>
-                                            {day.label}
-                                            <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
-                                            <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
-                                          </div>
-                                          <div class={styles.dayTiming}>{day.timing}</div>
-                                        </div>
-                                        <div class={styles.dayContent}>
-                                          <span
-                                            class={styles.activityBadge}
-                                            style={{ background: tc().bg, color: tc().text }}
-                                          >
-                                            {d().type}
-                                          </span>
-                                          <p class={styles.activityDetail}>{d().detail}</p>
-                                        </div>
+                          <Collapsible.Content class={styles.days}>
+                            <For each={week.days}>
+                              {(day) => {
+                                const d = () => day[scenario()]
+                                const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
+                                return (
+                                  <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
+                                    <div class={styles.dayMeta}>
+                                      <div class={styles.dayLabel}>
+                                        {day.label}
+                                        <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
+                                        <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
                                       </div>
-                                    )
-                                  }}
-                                </For>
-                              </div>
-                            </Show>
-                          </div>
-                        )
-                      }}
-                    </For>
-                  </div>
-                </Show>
-              </div>
+                                      <div class={styles.dayTiming}>{day.timing}</div>
+                                    </div>
+                                    <div class={styles.dayContent}>
+                                      <span
+                                        class={styles.activityBadge}
+                                        style={{ background: tc().bg, color: tc().text }}
+                                      >
+                                        {d().type}
+                                      </span>
+                                      <p class={styles.activityDetail}>{d().detail}</p>
+                                    </div>
+                                  </div>
+                                )
+                              }}
+                            </For>
+                          </Collapsible.Content>
+                        </Collapsible>
+                      )
+                    }}
+                  </For>
+                </Collapsible.Content>
+              </Collapsible>
             )
           }}
         </For>

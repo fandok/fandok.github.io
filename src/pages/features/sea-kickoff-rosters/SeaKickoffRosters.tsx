@@ -18,7 +18,7 @@ import {
 } from '@tanstack/solid-table'
 import Combobox from '~/components/ui/Combobox'
 import Select from '~/components/ui/Select'
-import ui from '~/components/ui/ui.module.css'
+import ui from '~/components/ui/styles'
 import styles from './SeaKickoffRosters.module.css'
 
 type Status = 'Confirmed' | 'Likely' | 'Possible' | 'Unclear' | 'Not found'

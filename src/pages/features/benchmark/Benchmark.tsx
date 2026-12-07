@@ -1,5 +1,6 @@
 import { For, Show } from 'solid-js'
 import { Title } from '@solidjs/meta'
+import { Collapsible } from '@kobalte/core/collapsible'
 import styles from './Benchmark.module.css'
 
 // ── Data ─────────────────────────────────────────────────────────────────────
@@ -156,30 +157,37 @@ function Legend() {
 
 function DataTable(props: { caption: string; unit: string; digits?: number; rows: { label: string; values: Triple }[] }) {
   return (
-    <details class={styles.tableWrap}>
-      <summary>Show as table</summary>
-      <table class={styles.table}>
-        <caption>{props.caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Page</th>
-            <For each={BUILDS}>{(b) => <th scope="col">{b.short}</th>}</For>
-            <th scope="col">Change</th>
-          </tr>
-        </thead>
-        <tbody>
-          <For each={props.rows}>
-            {(r) => (
-              <tr>
-                <th scope="row">{r.label}</th>
-                <For each={BUILDS}>{(b) => <td>{fmt(r.values[b.id], props.digits ?? 0)}</td>}</For>
-                <td>{change(r.values.react, r.values.revamp)}</td>
-              </tr>
-            )}
-          </For>
-        </tbody>
-      </table>
-    </details>
+    <Collapsible class={styles.tableWrap}>
+      <Collapsible.Trigger class={styles.tableToggle}>
+        <span class={styles.tableArrow} aria-hidden="true">
+          ▸
+        </span>
+        Show as table
+      </Collapsible.Trigger>
+      <Collapsible.Content>
+        <table class={styles.table}>
+          <caption>{props.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Page</th>
+              <For each={BUILDS}>{(b) => <th scope="col">{b.short}</th>}</For>
+              <th scope="col">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <For each={props.rows}>
+              {(r) => (
+                <tr>
+                  <th scope="row">{r.label}</th>
+                  <For each={BUILDS}>{(b) => <td>{fmt(r.values[b.id], props.digits ?? 0)}</td>}</For>
+                  <td>{change(r.values.react, r.values.revamp)}</td>
+                </tr>
+              )}
+            </For>
+          </tbody>
+        </table>
+      </Collapsible.Content>
+    </Collapsible>
   )
 }
 

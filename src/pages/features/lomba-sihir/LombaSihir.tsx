@@ -1,4 +1,9 @@
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from 'solid-js'
+import { Button } from '@kobalte/core/button'
+import { Collapsible } from '@kobalte/core/collapsible'
+import { TextField } from '@kobalte/core/text-field'
+import { ToggleButton } from '@kobalte/core/toggle-button'
+import ui from '~/components/ui/styles'
 import styles from './LombaSihir.module.css'
 
 type Album = 'OJ3P' | 'SDdUD'
@@ -158,18 +163,22 @@ function SongCard(props: CardProps) {
   }
 
   return (
-    <li class={`${styles.card} ${props.played ? styles.played : ''}`}>
+    <Collapsible
+      as="li"
+      class={`${styles.card} ${props.played ? styles.played : ''}`}
+      open={props.open}
+      onOpenChange={() => props.onToggle()}
+    >
       <div class={styles.cardHead}>
-        <button
-          type="button"
+        <ToggleButton
           class={styles.check}
-          aria-pressed={props.played}
+          pressed={props.played}
+          onChange={() => props.onPlayed()}
           aria-label={props.played ? `Unmark ${props.song.title} as played` : `Mark ${props.song.title} as played`}
-          onClick={() => props.onPlayed()}
         >
           {props.played ? '✓' : props.index}
-        </button>
-        <button type="button" class={styles.titleBtn} aria-expanded={props.open} onClick={() => props.onToggle()}>
+        </ToggleButton>
+        <Collapsible.Trigger class={styles.titleBtn}>
           <span class={styles.title}>{props.song.title}</span>
           <span class={styles.meta}>
             <span class={`${styles.badge} ${styles[props.song.chance]}`}>{CHANCE_LABEL[props.song.chance]}</span>
@@ -180,61 +189,59 @@ function SongCard(props: CardProps) {
           <Show when={props.song.note}>
             <span class={styles.note}>{props.song.note}</span>
           </Show>
-        </button>
+        </Collapsible.Trigger>
         <span class={styles.chevron} aria-hidden="true">{props.open ? '−' : '+'}</span>
       </div>
 
-      <Show when={props.open}>
-        <div class={styles.body}>
-          <p class={styles.album}>{ALBUMS[props.song.album]}</p>
+      <Collapsible.Content class={styles.body}>
+        <p class={styles.album}>{ALBUMS[props.song.album]}</p>
 
-          <Switch>
-            <Match when={editing()}>
-              <textarea
+        <Switch>
+          <Match when={editing()}>
+            <TextField value={draft()} onChange={setDraft}>
+              <TextField.Label class={ui.srOnly}>Lyrics for {props.song.title}</TextField.Label>
+              <TextField.TextArea
                 class={styles.textarea}
-                value={draft()}
-                onInput={(e) => setDraft(e.currentTarget.value)}
                 placeholder="Paste the lyrics here. They are saved on this phone and work offline."
                 rows={12}
                 ref={(el) => queueMicrotask(() => el.focus())}
               />
+            </TextField>
+            <div class={styles.actions}>
+              <Button
+                class={styles.primary}
+                onClick={() => { props.onSaveLyrics(draft().trim()); setEditing(false) }}
+              >
+                Save
+              </Button>
+              <Button class={styles.ghost} onClick={() => setEditing(false)}>Cancel</Button>
+            </div>
+          </Match>
+          <Match when={props.lyrics}>
+            <div class={styles.lyrics}>{props.lyrics}</div>
+            <div class={styles.actions}>
+              <Button class={styles.ghost} onClick={startEdit}>Edit lyrics</Button>
+            </div>
+          </Match>
+          <Match when={true}>
+            <div class={styles.empty}>
+              <p>No lyrics saved yet. Find them online, copy them, and paste them here. After that they work without internet.</p>
               <div class={styles.actions}>
-                <button
-                  type="button"
-                  class={styles.primary}
-                  onClick={() => { props.onSaveLyrics(draft().trim()); setEditing(false) }}
+                <Show
+                  when={props.online}
+                  fallback={<span class={styles.offlineHint}>Offline: you can't search for lyrics right now</span>}
                 >
-                  Save
-                </button>
-                <button type="button" class={styles.ghost} onClick={() => setEditing(false)}>Cancel</button>
+                  <a class={styles.ghost} href={lyricsSearchUrl(props.song.title)} target="_blank" rel="noreferrer">
+                    Find lyrics ↗
+                  </a>
+                </Show>
+                <Button class={styles.primary} onClick={startEdit}>Paste lyrics</Button>
               </div>
-            </Match>
-            <Match when={props.lyrics}>
-              <div class={styles.lyrics}>{props.lyrics}</div>
-              <div class={styles.actions}>
-                <button type="button" class={styles.ghost} onClick={startEdit}>Edit lyrics</button>
-              </div>
-            </Match>
-            <Match when={true}>
-              <div class={styles.empty}>
-                <p>No lyrics saved yet. Find them online, copy them, and paste them here. After that they work without internet.</p>
-                <div class={styles.actions}>
-                  <Show
-                    when={props.online}
-                    fallback={<span class={styles.offlineHint}>Offline: you can't search for lyrics right now</span>}
-                  >
-                    <a class={styles.ghost} href={lyricsSearchUrl(props.song.title)} target="_blank" rel="noreferrer">
-                      Find lyrics ↗
-                    </a>
-                  </Show>
-                  <button type="button" class={styles.primary} onClick={startEdit}>Paste lyrics</button>
-                </div>
-              </div>
-            </Match>
-          </Switch>
-        </div>
-      </Show>
-    </li>
+            </div>
+          </Match>
+        </Switch>
+      </Collapsible.Content>
+    </Collapsible>
   )
 }
 
@@ -344,10 +351,10 @@ function LombaSihir() {
           {playedCount()} played · {savedCount()} with lyrics
         </span>
         <div class={styles.tools}>
-          <button type="button" class={styles.tool} onClick={() => changeSize(-1)} disabled={sizeIdx() === 0} aria-label="Smaller lyrics">A−</button>
-          <button type="button" class={styles.tool} onClick={() => changeSize(1)} disabled={sizeIdx() === SIZES.length - 1} aria-label="Bigger lyrics">A+</button>
+          <Button class={styles.tool} onClick={() => changeSize(-1)} disabled={sizeIdx() === 0} aria-label="Smaller lyrics">A−</Button>
+          <Button class={styles.tool} onClick={() => changeSize(1)} disabled={sizeIdx() === SIZES.length - 1} aria-label="Bigger lyrics">A+</Button>
           <Show when={playedCount() > 0}>
-            <button type="button" class={styles.tool} onClick={resetPlayed}>Reset</button>
+            <Button class={styles.tool} onClick={resetPlayed}>Reset</Button>
           </Show>
         </div>
       </div>
