@@ -1,5 +1,7 @@
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import { Title } from '@solidjs/meta'
+import { TextField } from '@kobalte/core/text-field'
+import { ToggleButton } from '@kobalte/core/toggle-button'
 import {
   createColumnHelper,
   createSolidTable,
@@ -14,6 +16,9 @@ import {
   type SortingFn,
   type SortingState,
 } from '@tanstack/solid-table'
+import Combobox from '~/components/ui/Combobox'
+import Select from '~/components/ui/Select'
+import ui from '~/components/ui/ui.module.css'
 import styles from './SeaKickoffRosters.module.css'
 
 type Status = 'Confirmed' | 'Likely' | 'Possible' | 'Unclear' | 'Not found'
@@ -482,6 +487,15 @@ function Profiles(props: { player: Player }) {
 
 const PAGE_TITLE = 'Valorant Indo Roster List'
 
+const ROLE_OPTIONS = [
+  { value: '', label: 'Main + Substitute' },
+  { value: 'Main', label: 'Main only' },
+  { value: 'Substitute', label: 'Substitute only' },
+]
+
+/** Shown (disabled) when the table headers set a sort the menu can't name. */
+const CUSTOM_SORT = { value: 'custom', label: 'Sort: custom (set on a wider screen)', disabled: true }
+
 const MOBILE_SORTS = [
   { value: '', label: 'Sort: team order' },
   { value: 'status:asc', label: 'Sort: best match first' },
@@ -489,24 +503,7 @@ const MOBILE_SORTS = [
   { value: 'player:asc', label: 'Sort: player A–Z' },
 ]
 
-const MOBILE_QUERY = '(max-width: 720px)'
-
-/** `undefined` until the page runs in the browser: the prerendered HTML can't know the screen width. */
-function createIsMobile() {
-  const [isMobile, setIsMobile] = createSignal<boolean>()
-  onMount(() => {
-    const mq = window.matchMedia(MOBILE_QUERY)
-    const update = () => setIsMobile(mq.matches)
-    update()
-    mq.addEventListener('change', update)
-    onCleanup(() => mq.removeEventListener('change', update))
-  })
-  return isMobile
-}
-
 function SeaKickoffRosters() {
-  const isMobile = createIsMobile()
-
   const [search, setSearch] = createSignal('')
   const [sorting, setSorting] = createSignal<SortingState>([])
   const [columnFilters, setColumnFilters] = createSignal<ColumnFiltersState>([])
@@ -575,14 +572,10 @@ function SeaKickoffRosters() {
       </header>
 
       <section class={styles.controls} aria-label="Filters">
-        <input
-          type="search"
-          class={styles.search}
-          placeholder="Search player, team, notes…"
-          value={search()}
-          onInput={(e) => setSearch(e.currentTarget.value)}
-          aria-label="Search"
-        />
+        <TextField value={search()} onChange={setSearch}>
+          <TextField.Label class={ui.srOnly}>Search</TextField.Label>
+          <TextField.Input type="search" class={`${ui.field} ${styles.search}`} placeholder="Search player, team, notes…" />
+        </TextField>
 
         <div
           class={styles.chips}
@@ -592,54 +585,45 @@ function SeaKickoffRosters() {
         >
           <For each={STATUSES}>
             {(s) => (
-              <button
-                type="button"
+              <ToggleButton
                 class={`${styles.chip} ${STATUS_CLASS[s]}`}
-                aria-pressed={selectedStatuses().includes(s)}
+                pressed={selectedStatuses().includes(s)}
+                onChange={() => toggleStatus(s)}
                 title={STATUS_HINT[s]}
-                onClick={() => toggleStatus(s)}
               >
                 {s} <span class={styles.count}>{statusCounts().get(s) ?? 0}</span>
-              </button>
+              </ToggleButton>
             )}
           </For>
         </div>
 
         <div class={styles.selects}>
-          <select
-            value={(teamCol.getFilterValue() as string | undefined) ?? ''}
-            onChange={(e) => teamCol.setFilterValue(e.currentTarget.value || undefined)}
-            aria-label="Team"
-          >
-            <option value="">All teams</option>
-            <For each={TEAMS}>{(t) => <option value={t}>{t}</option>}</For>
-          </select>
-          <select
+          <Combobox
+            class={styles.select}
+            label="Team"
+            placeholder="All teams"
+            options={TEAMS}
+            value={(teamCol.getFilterValue() as string | undefined) ?? null}
+            onChange={(v) => teamCol.setFilterValue(v ?? undefined)}
+          />
+          <Select
+            class={styles.select}
+            label="Role"
+            options={ROLE_OPTIONS}
             value={(roleCol.getFilterValue() as string | undefined) ?? ''}
-            onChange={(e) => roleCol.setFilterValue(e.currentTarget.value || undefined)}
-            aria-label="Role"
-          >
-            <option value="">Main + Substitute</option>
-            <option value="Main">Main only</option>
-            <option value="Substitute">Substitute only</option>
-          </select>
-          <Show when={isMobile()}>
-            <select
-              value={isPresetSort() ? mobileSort() : 'custom'}
-              onChange={(e) => {
-                const [id, dir] = e.currentTarget.value.split(':')
-                setSorting(id ? [{ id, desc: dir === 'desc' }] : [])
-              }}
-              aria-label="Sort by"
-            >
-              <For each={MOBILE_SORTS}>{(o) => <option value={o.value}>{o.label}</option>}</For>
-              <Show when={!isPresetSort()}>
-                <option value="custom" disabled>
-                  Sort: custom (set on a wider screen)
-                </option>
-              </Show>
-            </select>
-          </Show>
+            onChange={(v) => roleCol.setFilterValue(v || undefined)}
+          />
+          {/* Phones have no sortable column headers (the table shows as cards), so sorting is a menu. */}
+          <Select
+            class={`${styles.select} ${styles.mobileOnly}`}
+            label="Sort by"
+            options={isPresetSort() ? MOBILE_SORTS : [...MOBILE_SORTS, CUSTOM_SORT]}
+            value={isPresetSort() ? mobileSort() : CUSTOM_SORT.value}
+            onChange={(v) => {
+              const [id, dir] = v.split(':')
+              setSorting(id ? [{ id, desc: dir === 'desc' }] : [])
+            }}
+          />
         </div>
 
         <p class={styles.summary} aria-live="polite">
@@ -652,93 +636,64 @@ function SeaKickoffRosters() {
         </p>
       </section>
 
-      {/* Table or cards depends on the screen width, so the list renders once the page runs in the browser. */}
-      <Show when={isMobile() !== undefined}>
-        <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
-          <Show
-            when={!isMobile()}
-            fallback={
-              <ul class={styles.cards}>
-                <For each={rows()}>
-                  {(row) => {
-                    const p = row.original
-                    return (
-                      <li class={styles.card}>
-                        <div class={styles.cardTop}>
-                          <span class={styles.player}>{p.player}</span>
-                          <StatusBadge status={p.status} />
-                        </div>
-                        <div class={styles.cardMeta}>
-                          {p.team} · {p.role}
-                        </div>
-                        <Show when={p.vlr || p.liquipedia}>
-                          <Profiles player={p} />
-                        </Show>
-                        <p class={styles.notes}>{p.notes}</p>
-                      </li>
-                    )
-                  }}
-                </For>
-              </ul>
-            }
-          >
-            <div class={styles.tableWrap}>
-              <table class={styles.table}>
-                <thead>
-                  <For each={table.getHeaderGroups()}>
-                    {(hg) => (
-                      <tr>
-                        <For each={hg.headers}>
-                          {(h) => {
-                            const sorted = () => h.column.getIsSorted()
-                            return (
-                              <th
-                                aria-sort={
-                                  sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
-                                }
+      {/* One list for every screen: a table on wide screens, and the same rows laid out as cards on
+          phones (CSS only), so it is all in the prerendered HTML. */}
+      <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
+        <div class={styles.tableWrap}>
+          <table class={styles.table}>
+            <thead>
+              <For each={table.getHeaderGroups()}>
+                {(hg) => (
+                  <tr>
+                    <For each={hg.headers}>
+                      {(h) => {
+                        const sorted = () => h.column.getIsSorted()
+                        return (
+                          <th
+                            aria-sort={
+                              sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
+                            }
+                          >
+                            <Show
+                              when={h.column.getCanSort()}
+                              fallback={flexRender(h.column.columnDef.header, h.getContext())}
+                            >
+                              <button
+                                type="button"
+                                class={styles.sortBtn}
+                                onClick={(e) => h.column.getToggleSortingHandler()?.(e)}
                               >
-                                <Show
-                                  when={h.column.getCanSort()}
-                                  fallback={flexRender(h.column.columnDef.header, h.getContext())}
-                                >
-                                  <button
-                                    type="button"
-                                    class={styles.sortBtn}
-                                    onClick={(e) => h.column.getToggleSortingHandler()?.(e)}
-                                  >
-                                    {flexRender(h.column.columnDef.header, h.getContext())}
-                                    <span class={styles.sortIcon} aria-hidden="true">
-                                      {sorted() === 'asc' ? '▲' : sorted() === 'desc' ? '▼' : '↕'}
-                                    </span>
-                                  </button>
-                                </Show>
-                              </th>
-                            )
-                          }}
-                        </For>
-                      </tr>
-                    )}
-                  </For>
-                </thead>
-                <tbody>
-                  <For each={rows()}>
-                    {(row) => (
-                      <tr>
-                        <For each={row.getVisibleCells()}>
-                          {(cell) => (
-                            <td class={styles[`col_${cell.column.id}`]}>
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </td>
-                          )}
-                        </For>
-                      </tr>
-                    )}
-                  </For>
-                </tbody>
-              </table>
-            </div>
-          </Show>
-        </Show>
+                                {flexRender(h.column.columnDef.header, h.getContext())}
+                                <span class={styles.sortIcon} aria-hidden="true">
+                                  {sorted() === 'asc' ? '▲' : sorted() === 'desc' ? '▼' : '↕'}
+                                </span>
+                              </button>
+                            </Show>
+                          </th>
+                        )
+                      }}
+                    </For>
+                  </tr>
+                )}
+              </For>
+            </thead>
+            <tbody>
+              <For each={rows()}>
+                {(row) => (
+                  <tr>
+                    <For each={row.getVisibleCells()}>
+                      {(cell) => (
+                        <td class={styles[`col_${cell.column.id}`]}>
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      )}
+                    </For>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </div>
       </Show>
     </main>
   )

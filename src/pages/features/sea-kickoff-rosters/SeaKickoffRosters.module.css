@@ -67,27 +67,9 @@
   margin-bottom: 16px;
 }
 
-.search,
-.selects select {
-  font: inherit;
-  font-size: 15px;
-  color: var(--text-h);
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 9px 12px;
-  box-sizing: border-box;
-  min-height: 42px;
-}
-
 .search {
-  width: 100%;
-}
-
-.search:focus,
-.selects select:focus {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 1px;
+  cursor: text;
+  padding: 9px 12px;
 }
 
 .chips {
@@ -132,9 +114,16 @@
   gap: 8px;
 }
 
-.selects select {
+.select {
   flex: 1 1 200px;
   min-width: 0;
+}
+
+/* Sorting on phones; wide screens sort with the column headers. */
+@media (min-width: 721px) {
+  .mobileOnly {
+    display: none;
+  }
 }
 
 .summary {
@@ -281,48 +270,105 @@
   min-width: 200px;
 }
 
-/* Mobile cards */
-.cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* Phones: the same table rows, laid out as cards. */
+@media (max-width: 720px) {
+  .tableWrap {
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+  }
 
-.card {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+  .table,
+  .table tbody {
+    display: block;
+  }
 
-.cardTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px;
-}
+  /* Headers are for sorting, which phones do with the sort menu. */
+  .table thead {
+    display: none;
+  }
 
-.player {
-  color: var(--text-h);
-  font-weight: 600;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
+  .table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
 
-.cardMeta {
-  font-size: 13px;
-  margin-top: -4px;
-}
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'player player status'
+      'team role role'
+      'profiles profiles profiles'
+      'notes notes notes';
+    gap: 8px 0;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
 
-.notes {
-  margin: 0;
-  font-size: 13px;
-  opacity: 0.85;
+    &:hover {
+      background: none;
+    }
+
+    /* No profiles: drop that row so it doesn't leave an empty gap. */
+    &:has(.col_profiles > .muted) {
+      grid-template-areas:
+        'player player status'
+        'team role role'
+        'notes notes notes';
+    }
+  }
+
+  .table td {
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+
+  .col_player {
+    grid-area: player;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .table .col_status {
+    grid-area: status;
+    padding-left: 8px;
+  }
+
+  .col_team,
+  .col_role {
+    font-size: 13px;
+    margin-top: -4px;
+  }
+
+  .col_team {
+    grid-area: team;
+  }
+
+  .col_role {
+    grid-area: role;
+
+    &::before {
+      content: ' · ';
+      white-space: pre;
+    }
+  }
+
+  .col_profiles {
+    grid-area: profiles;
+
+    /* No profiles: skip the "—" placeholder the table shows. */
+    &:has(> .muted) {
+      display: none;
+    }
+  }
+
+  .col_notes {
+    grid-area: notes;
+    opacity: 0.85;
+  }
 }
 
 @media (max-width: 720px) {

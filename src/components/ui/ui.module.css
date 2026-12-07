@@ -1,0 +1,177 @@
+/* Shared look for the Kobalte controls (Select, Combobox, TextField). Colours come from the site tokens. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The box a Select trigger, a Combobox control or a text input draws. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 10px 0 12px;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--accent-border);
+  }
+
+  &:focus-visible,
+  &:focus-within {
+    outline: 2px solid var(--accent-border);
+    outline-offset: 1px;
+  }
+
+  &[data-expanded] {
+    border-color: var(--accent);
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+
+  &::placeholder {
+    color: var(--text);
+  }
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &[data-placeholder-shown] {
+    color: var(--text);
+  }
+}
+
+.iconButton {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-h);
+    background: var(--surface-2);
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--text);
+  transition: transform 0.15s;
+
+  [data-expanded] > & {
+    transform: rotate(180deg);
+  }
+}
+
+/* Popover with the options. Rendered in a portal, outside the page. */
+.content {
+  z-index: 50;
+  box-sizing: border-box;
+  padding: 4px;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  transform-origin: var(--kb-popper-content-transform-origin);
+  animation: popIn 0.12s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.listbox {
+  max-height: min(320px, var(--kb-popper-content-available-height, 320px));
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  outline: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+
+  &[data-highlighted] {
+    background: var(--accent-bg);
+  }
+
+  &[data-selected] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  &[data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.indicator {
+  font-size: 13px;
+}
+
+.empty {
+  padding: 8px 10px;
+  color: var(--text);
+}
