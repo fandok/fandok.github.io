@@ -10,7 +10,7 @@ Follow these phases in order. Do not skip a phase; keep each one short when the 
 ## 1. Plan
 
 - Restate what the user wants in 1–3 sentences.
-- Read the relevant code first (`src/App.tsx`, `src/pages/Home.tsx`, the feature folder being touched, and `CLAUDE.md`).
+- Read the relevant code first (`src/routes/`, `src/pages/Home.tsx`, the feature folder being touched, and `CLAUDE.md`).
 - Write a short plan: files to create/change, the approach, and anything out of scope.
 - If a requirement is genuinely ambiguous (content, layout, behavior the user must decide), ask **before** coding. Otherwise pick a sensible default and state it.
 - For anything larger than a small tweak, show the plan and wait for the user's go-ahead.
@@ -28,11 +28,12 @@ Check it against repo conventions:
 
 - **New feature page** → all three steps from `CLAUDE.md`:
   1. `src/pages/features/<name>/<Name>.tsx`
-  2. `<Route>` in `src/App.tsx`
+  2. route file `src/routes/<name>.tsx` (imports the page, `export default Page`)
   3. entry in the `features` array in `src/pages/Home.tsx`
 - Data-heavy pages: typed data in the same file as the component (see `WorkoutPlan.tsx`). No external data files or API calls.
 - Styles: CSS Modules for pages, inline styles for feature components.
-- Do not touch the OXC + Babel/React Compiler setup in `vite.config.ts`.
+- Keep the `solidStart()` + `nitro()` (github-pages preset, prerender) setup in `vite.config.ts`.
+- Pages are prerendered: no `window`/`localStorage`/`matchMedia` during render; read them in `onMount`.
 
 ## 3. Branch
 

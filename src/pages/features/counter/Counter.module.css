@@ -6,26 +6,6 @@
   flex-grow: 1;
   gap: 24px;
   padding: 32px;
-  position: relative;
-}
-
-.backLink {
-  position: absolute;
-  top: 32px;
-  left: 32px;
-  color: var(--text);
-  text-decoration: none;
-  font-size: 14px;
-  transition: color 0.2s;
-
-  &:hover {
-    color: var(--text-h);
-  }
-
-  @media (max-width: 1024px) {
-    top: 20px;
-    left: 20px;
-  }
 }
 
 .counterBtn {

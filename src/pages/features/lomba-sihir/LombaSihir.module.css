@@ -28,7 +28,7 @@
 
 .topbar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   position: sticky;
@@ -36,12 +36,6 @@
   z-index: 2;
   padding: 8px 0;
   background: var(--ls-bg);
-}
-
-.back {
-  color: var(--ls-soft);
-  text-decoration: none;
-  padding: 8px 4px;
 }
 
 .status {

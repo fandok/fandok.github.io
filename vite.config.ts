@@ -1,12 +1,42 @@
 import { defineConfig } from 'vite'
-import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import babel from '@rolldown/plugin-babel'
+import { nitro } from 'nitro/vite'
+import { solidStart } from '@solidjs/start/config'
 
-// https://vite.dev/config/
-// react() uses OXC for JSX; babel() applies the React Compiler as a separate pass
+// Every page is prerendered to static HTML (GitHub Pages has no server).
+// The github-pages preset also renders /404.html and writes .nojekyll; output goes to .output/public.
 export default defineConfig({
   plugins: [
-    react(),
-    babel({ presets: [reactCompilerPreset()] }),
+    {
+      // GitHub Pages serves /kyc from public/kyc.html; do the same in the dev server.
+      name: 'kyc-dev-rewrite',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === '/kyc' || req.url?.startsWith('/kyc?')) req.url = req.url.replace('/kyc', '/kyc.html')
+          next()
+        })
+      },
+    },
+    solidStart(),
+    nitro({
+      preset: 'github-pages',
+      prerender: {
+        // /counter -> counter.html, so GitHub Pages serves /counter without a trailing-slash redirect.
+        autoSubfolderIndex: false,
+        crawlLinks: true,
+        failOnError: true,
+        // /kyc is a standalone static page (public/kyc.html); don't let the crawler overwrite it.
+        ignore: ['/kyc'],
+        routes: [
+          '/',
+          '/counter',
+          '/workout-plan',
+          '/lomba-sihir',
+          '/padel-level',
+          '/sea-kickoff-rosters',
+          '/benchmark',
+          '/404.html',
+        ],
+      },
+    }),
   ],
 })

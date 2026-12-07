@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# SolidStart / Nitro build output
+.output
+.nitro
+.vinxi

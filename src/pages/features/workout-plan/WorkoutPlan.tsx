@@ -1,5 +1,4 @@
-import { useState } from "react"
-import { Link } from "react-router-dom"
+import { createSignal, For, Show } from "solid-js"
 import styles from "./WorkoutPlan.module.css"
 
 type Scenario = "keep" | "cancel"
@@ -471,169 +470,180 @@ const typeColors: Record<string, { bg: string; text: string }> = {
 }
 
 export default function WorkoutPlan() {
-  const [scenario, setScenario] = useState<Scenario>("keep")
-  const [expandedPhase, setExpandedPhase] = useState<number | null>(1)
-  const [expandedWeek, setExpandedWeek] = useState<string | null>(null)
+  const [scenario, setScenario] = createSignal<Scenario>("keep")
+  const [expandedPhase, setExpandedPhase] = createSignal<number | null>(1)
+  const [expandedWeek, setExpandedWeek] = createSignal<string | null>(null)
 
-  const togglePhase = (id: number) => setExpandedPhase(expandedPhase === id ? null : id)
+  const togglePhase = (id: number) => setExpandedPhase(expandedPhase() === id ? null : id)
   const toggleWeek = (phaseId: number, weekN: number) => {
     const key = `${phaseId}-${weekN}`
-    setExpandedWeek(expandedWeek === key ? null : key)
+    setExpandedWeek(expandedWeek() === key ? null : key)
   }
 
-  const sc = GYM_SCENARIOS[scenario]
+  const sc = () => GYM_SCENARIOS[scenario()]
 
   return (
-    <div className={styles.page}>
-      <div className={styles.back}>
-        <Link to="/">← Home</Link>
-      </div>
-
-      <header className={styles.header}>
-        <p className={styles.label}>15-Week Training Plan</p>
-        <h1 className={styles.title}>Singapore + 10km Race</h1>
-        <p className={styles.subtitle}>Jun 1 → September 13 · Target: under 90 min</p>
-        <p className={styles.subtitleSmall}>Weekdays after 7pm · Weekend mornings</p>
+    <div class={styles.page}>
+      <header class={styles.header}>
+        <p class={styles.label}>15-Week Training Plan</p>
+        <h1 class={styles.title}>Singapore + 10km Race</h1>
+        <p class={styles.subtitle}>Jun 1 → September 13 · Target: under 90 min</p>
+        <p class={styles.subtitleSmall}>Weekdays after 7pm · Weekend mornings</p>
       </header>
 
-      <div className={styles.scenarioCard}>
-        <p className={styles.scenarioCardLabel}>Gym membership?</p>
-        <div className={styles.scenarioToggle}>
-          {(Object.entries(GYM_SCENARIOS) as [Scenario, (typeof GYM_SCENARIOS)[Scenario]][]).map(([key, s]) => (
-            <button
-              key={key}
-              onClick={() => setScenario(key)}
-              className={`${styles.scenarioBtn} ${scenario === key ? styles.scenarioBtnActive : ""}`}
-              style={scenario === key ? { background: s.color } : undefined}
-              aria-pressed={scenario === key}
-            >
-              {s.icon} {s.label}
-            </button>
-          ))}
+      <div class={styles.scenarioCard}>
+        <p class={styles.scenarioCardLabel}>Gym membership?</p>
+        <div class={styles.scenarioToggle}>
+          <For each={Object.entries(GYM_SCENARIOS) as [Scenario, (typeof GYM_SCENARIOS)[Scenario]][]}>
+            {([key, s]) => (
+              <button
+                onClick={() => setScenario(key)}
+                class={`${styles.scenarioBtn} ${scenario() === key ? styles.scenarioBtnActive : ""}`}
+                style={scenario() === key ? { background: s.color } : undefined}
+                aria-pressed={scenario() === key}
+              >
+                {s.icon} {s.label}
+              </button>
+            )}
+          </For>
         </div>
-        <p className={styles.scenarioDesc} style={{ background: sc.bg }}>
-          {sc.desc}
+        <p class={styles.scenarioDesc} style={{ background: sc().bg }}>
+          {sc().desc}
         </p>
       </div>
 
-      <div className={styles.timeline}>
-        {[
-          { label: "Gym", color: "#1a5f85", textClass: styles.phase1Accent, flex: 5 },
-          { label: "Outdoor", color: "#1e6b2b", textClass: styles.phase2Accent, flex: 7 },
-          { label: "SG", color: "#7d5200", textClass: styles.phase3Accent, flex: 1 },
-          { label: "Race Prep", color: "#a82a4a", textClass: styles.phase4Accent, flex: 3 },
-        ].map(s => (
-          <div key={s.label} className={styles.timelineSegment} style={{ flex: s.flex }}>
-            <div className={styles.timelineBar} style={{ background: s.color }} />
-            <span className={`${styles.timelineLabel} ${s.textClass}`}>{s.label}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.phases}>
-        {phases.map(phase => {
-          const isPhaseOpen = expandedPhase === phase.id
-          return (
-            <div key={phase.id}>
-              <button
-                className={styles.phaseHeader}
-                style={{ background: phase.accent }}
-                onClick={() => togglePhase(phase.id)}
-                aria-expanded={isPhaseOpen}
-              >
-                <div>
-                  <div className={styles.phaseName}>{phase.name}</div>
-                  <div className={styles.phasePeriod}>{phase.period}</div>
-                </div>
-                <div className={styles.phaseRight}>
-                  <span className={styles.phaseTag}>{phase.tag}</span>
-                  <span className={styles.phaseChevron}>{isPhaseOpen ? "▲" : "▼"}</span>
-                </div>
-              </button>
-
-              {isPhaseOpen && (
-                <div className={styles.weeks}>
-                  {phase.weeks.map(week => {
-                    const key = `${phase.id}-${week.n}`
-                    const isOpen = expandedWeek === key
-                    return (
-                      <div key={week.n} className={styles.weekCard}>
-                        <button
-                          className={styles.weekHeader}
-                          style={isOpen ? { background: `${phase.accent}18` } : undefined}
-                          onClick={() => toggleWeek(phase.id, week.n)}
-                          aria-expanded={isOpen}
-                        >
-                          <div>
-                            <span className={styles.weekTitle}>Week {week.n}</span>
-                            <span className={styles.weekDates}>{week.dates}</span>
-                            <div className={`${styles.weekFocus} ${styles[`phase${phase.id}Accent`]}`}>📍 {week.focus}</div>
-                          </div>
-                          <span className={`${styles.weekChevron} ${styles[`phase${phase.id}Accent`]}`}>
-                            {isOpen ? "−" : "+"}
-                          </span>
-                        </button>
-
-                        {isOpen && (
-                          <div className={styles.days}>
-                            {week.days.map((day, i) => {
-                              const d = day[scenario]
-                              const tc = typeColors[d.type] ?? { bg: "#eee", text: "#333" }
-                              return (
-                                <div key={i} className={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
-                                  <div className={styles.dayMeta}>
-                                    <div className={styles.dayLabel}>
-                                      {day.label}
-                                      {day.holiday && <span className={styles.holidayBadge}>PH</span>}
-                                      {day.today && <span className={styles.todayBadge}>TODAY</span>}
-                                    </div>
-                                    <div className={styles.dayTiming}>{day.timing}</div>
-                                  </div>
-                                  <div className={styles.dayContent}>
-                                    <span
-                                      className={styles.activityBadge}
-                                      style={{ background: tc.bg, color: tc.text }}
-                                    >
-                                      {d.type}
-                                    </span>
-                                    <p className={styles.activityDetail}>{d.detail}</p>
-                                  </div>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+      <div class={styles.timeline}>
+        <For
+          each={[
+            { label: "Gym", color: "#1a5f85", textClass: styles.phase1Accent, flex: 5 },
+            { label: "Outdoor", color: "#1e6b2b", textClass: styles.phase2Accent, flex: 7 },
+            { label: "SG", color: "#7d5200", textClass: styles.phase3Accent, flex: 1 },
+            { label: "Race Prep", color: "#a82a4a", textClass: styles.phase4Accent, flex: 3 },
+          ]}
+        >
+          {(s) => (
+            <div class={styles.timelineSegment} style={{ flex: s.flex }}>
+              <div class={styles.timelineBar} style={{ background: s.color }} />
+              <span class={`${styles.timelineLabel} ${s.textClass}`}>{s.label}</span>
             </div>
-          )
-        })}
+          )}
+        </For>
       </div>
 
-      <div className={styles.raceDay}>
-        <div className={styles.raceDayTitle}>🏁 Race Day</div>
-        <p className={styles.raceDaySubtitle}>September 13 · 10km · Target: under 90 minutes</p>
-        {[
-          "Start SLOW — first 2km should feel almost too easy",
-          "Target pace: 9 min/km (or 9:30 for first half)",
-          "Walk 1 min every 3km if needed — planned walk breaks are smart",
-          "Hydrate at every water station",
-          "Last 2km: give what you have left",
-          "Goal: finish under 90 min. 15 weeks of work. Do it."
-        ].map((tip, i) => (
-          <div key={i} className={styles.raceTip}>
-            <span className={styles.raceTipArrow}>→</span>
-            <span className={styles.raceTipText}>{tip}</span>
-          </div>
-        ))}
-        <div className={styles.raceDayFinish}>Cross that finish line. 🎉</div>
+      <div class={styles.phases}>
+        <For each={phases}>
+          {(phase) => {
+            const isPhaseOpen = () => expandedPhase() === phase.id
+            return (
+              <div>
+                <button
+                  class={styles.phaseHeader}
+                  style={{ background: phase.accent }}
+                  onClick={() => togglePhase(phase.id)}
+                  aria-expanded={isPhaseOpen()}
+                >
+                  <div>
+                    <div class={styles.phaseName}>{phase.name}</div>
+                    <div class={styles.phasePeriod}>{phase.period}</div>
+                  </div>
+                  <div class={styles.phaseRight}>
+                    <span class={styles.phaseTag}>{phase.tag}</span>
+                    <span class={styles.phaseChevron}>{isPhaseOpen() ? "▲" : "▼"}</span>
+                  </div>
+                </button>
+
+                <Show when={isPhaseOpen()}>
+                  <div class={styles.weeks}>
+                    <For each={phase.weeks}>
+                      {(week) => {
+                        const isOpen = () => expandedWeek() === `${phase.id}-${week.n}`
+                        const accent = styles[`phase${phase.id}Accent`]
+                        return (
+                          <div class={styles.weekCard}>
+                            <button
+                              class={styles.weekHeader}
+                              style={isOpen() ? { background: `${phase.accent}18` } : undefined}
+                              onClick={() => toggleWeek(phase.id, week.n)}
+                              aria-expanded={isOpen()}
+                            >
+                              <div>
+                                <span class={styles.weekTitle}>Week {week.n}</span>
+                                <span class={styles.weekDates}>{week.dates}</span>
+                                <div class={`${styles.weekFocus} ${accent}`}>📍 {week.focus}</div>
+                              </div>
+                              <span class={`${styles.weekChevron} ${accent}`}>
+                                {isOpen() ? "−" : "+"}
+                              </span>
+                            </button>
+
+                            <Show when={isOpen()}>
+                              <div class={styles.days}>
+                                <For each={week.days}>
+                                  {(day) => {
+                                    const d = () => day[scenario()]
+                                    const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
+                                    return (
+                                      <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
+                                        <div class={styles.dayMeta}>
+                                          <div class={styles.dayLabel}>
+                                            {day.label}
+                                            <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
+                                            <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
+                                          </div>
+                                          <div class={styles.dayTiming}>{day.timing}</div>
+                                        </div>
+                                        <div class={styles.dayContent}>
+                                          <span
+                                            class={styles.activityBadge}
+                                            style={{ background: tc().bg, color: tc().text }}
+                                          >
+                                            {d().type}
+                                          </span>
+                                          <p class={styles.activityDetail}>{d().detail}</p>
+                                        </div>
+                                      </div>
+                                    )
+                                  }}
+                                </For>
+                              </div>
+                            </Show>
+                          </div>
+                        )
+                      }}
+                    </For>
+                  </div>
+                </Show>
+              </div>
+            )
+          }}
+        </For>
       </div>
 
-      <p className={styles.pageHint}>Toggle gym scenario above · Tap phase to expand · Tap week for daily details</p>
-      <p className={styles.lastUpdated}>Last updated: {LAST_UPDATED}</p>
+      <div class={styles.raceDay}>
+        <div class={styles.raceDayTitle}>🏁 Race Day</div>
+        <p class={styles.raceDaySubtitle}>September 13 · 10km · Target: under 90 minutes</p>
+        <For
+          each={[
+            "Start SLOW — first 2km should feel almost too easy",
+            "Target pace: 9 min/km (or 9:30 for first half)",
+            "Walk 1 min every 3km if needed — planned walk breaks are smart",
+            "Hydrate at every water station",
+            "Last 2km: give what you have left",
+            "Goal: finish under 90 min. 15 weeks of work. Do it."
+          ]}
+        >
+          {(tip) => (
+            <div class={styles.raceTip}>
+              <span class={styles.raceTipArrow}>→</span>
+              <span class={styles.raceTipText}>{tip}</span>
+            </div>
+          )}
+        </For>
+        <div class={styles.raceDayFinish}>Cross that finish line. 🎉</div>
+      </div>
+
+      <p class={styles.pageHint}>Toggle gym scenario above · Tap phase to expand · Tap week for daily details</p>
+      <p class={styles.lastUpdated}>Last updated: {LAST_UPDATED}</p>
     </div>
   )
 }

@@ -1,5 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from 'solid-js'
 import styles from './LombaSihir.module.css'
 
 type Album = 'OJ3P' | 'SDdUD'
@@ -92,20 +91,28 @@ function save(key: string, value: unknown): boolean {
   }
 }
 
-function subscribeOnline(cb: () => void) {
-  window.addEventListener('online', cb)
-  window.addEventListener('offline', cb)
-  return () => {
-    window.removeEventListener('online', cb)
-    window.removeEventListener('offline', cb)
-  }
+function createOnline() {
+  // The prerendered page assumes online; the real value is read once the page runs in the browser.
+  const [online, setOnline] = createSignal(true)
+  onMount(() => {
+    const update = () => setOnline(navigator.onLine)
+    update()
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    onCleanup(() => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    })
+  })
+  return online
 }
 
-function useOfflineReady() {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
+function createOfflineReady() {
+  const [ready, setReady] = createSignal(false)
+  onMount(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return
     let alive = true
+    onCleanup(() => { alive = false })
     const markReady = () => { if (alive) setReady(true) }
     // Ask the browser not to evict the cache and saved lyrics before the show.
     navigator.storage?.persist?.().catch(() => {})
@@ -121,8 +128,7 @@ function useOfflineReady() {
         })
       })
       .catch(() => {})
-    return () => { alive = false }
-  }, [])
+  })
   return ready
 }
 
@@ -142,104 +148,118 @@ type CardProps = {
   onSaveLyrics: (text: string) => void
 }
 
-function SongCard({ song, index, open, played, lyrics, online, onToggle, onPlayed, onSaveLyrics }: CardProps) {
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState('')
+function SongCard(props: CardProps) {
+  const [editing, setEditing] = createSignal(false)
+  const [draft, setDraft] = createSignal('')
 
   const startEdit = () => {
-    setDraft(lyrics)
+    setDraft(props.lyrics)
     setEditing(true)
   }
 
   return (
-    <li className={`${styles.card} ${played ? styles.played : ''}`}>
-      <div className={styles.cardHead}>
+    <li class={`${styles.card} ${props.played ? styles.played : ''}`}>
+      <div class={styles.cardHead}>
         <button
           type="button"
-          className={styles.check}
-          aria-pressed={played}
-          aria-label={played ? `Unmark ${song.title} as played` : `Mark ${song.title} as played`}
-          onClick={onPlayed}
+          class={styles.check}
+          aria-pressed={props.played}
+          aria-label={props.played ? `Unmark ${props.song.title} as played` : `Mark ${props.song.title} as played`}
+          onClick={() => props.onPlayed()}
         >
-          {played ? '✓' : index}
+          {props.played ? '✓' : props.index}
         </button>
-        <button type="button" className={styles.titleBtn} aria-expanded={open} onClick={onToggle}>
-          <span className={styles.title}>{song.title}</span>
-          <span className={styles.meta}>
-            <span className={`${styles.badge} ${styles[song.chance]}`}>{CHANCE_LABEL[song.chance]}</span>
-            {lyrics && <span className={styles.hasLyrics}>♪ lyrics saved</span>}
+        <button type="button" class={styles.titleBtn} aria-expanded={props.open} onClick={() => props.onToggle()}>
+          <span class={styles.title}>{props.song.title}</span>
+          <span class={styles.meta}>
+            <span class={`${styles.badge} ${styles[props.song.chance]}`}>{CHANCE_LABEL[props.song.chance]}</span>
+            <Show when={props.lyrics}>
+              <span class={styles.hasLyrics}>♪ lyrics saved</span>
+            </Show>
           </span>
-          {song.note && <span className={styles.note}>{song.note}</span>}
+          <Show when={props.song.note}>
+            <span class={styles.note}>{props.song.note}</span>
+          </Show>
         </button>
-        <span className={styles.chevron} aria-hidden>{open ? '−' : '+'}</span>
+        <span class={styles.chevron} aria-hidden="true">{props.open ? '−' : '+'}</span>
       </div>
 
-      {open && (
-        <div className={styles.body}>
-          <p className={styles.album}>{ALBUMS[song.album]}</p>
+      <Show when={props.open}>
+        <div class={styles.body}>
+          <p class={styles.album}>{ALBUMS[props.song.album]}</p>
 
-          {editing ? (
-            <>
+          <Switch>
+            <Match when={editing()}>
               <textarea
-                className={styles.textarea}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
+                class={styles.textarea}
+                value={draft()}
+                onInput={(e) => setDraft(e.currentTarget.value)}
                 placeholder="Paste the lyrics here. They are saved on this phone and work offline."
                 rows={12}
-                autoFocus
+                ref={(el) => queueMicrotask(() => el.focus())}
               />
-              <div className={styles.actions}>
+              <div class={styles.actions}>
                 <button
                   type="button"
-                  className={styles.primary}
-                  onClick={() => { onSaveLyrics(draft.trim()); setEditing(false) }}
+                  class={styles.primary}
+                  onClick={() => { props.onSaveLyrics(draft().trim()); setEditing(false) }}
                 >
                   Save
                 </button>
-                <button type="button" className={styles.ghost} onClick={() => setEditing(false)}>Cancel</button>
+                <button type="button" class={styles.ghost} onClick={() => setEditing(false)}>Cancel</button>
               </div>
-            </>
-          ) : lyrics ? (
-            <>
-              <div className={styles.lyrics}>{lyrics}</div>
-              <div className={styles.actions}>
-                <button type="button" className={styles.ghost} onClick={startEdit}>Edit lyrics</button>
+            </Match>
+            <Match when={props.lyrics}>
+              <div class={styles.lyrics}>{props.lyrics}</div>
+              <div class={styles.actions}>
+                <button type="button" class={styles.ghost} onClick={startEdit}>Edit lyrics</button>
               </div>
-            </>
-          ) : (
-            <div className={styles.empty}>
-              <p>No lyrics saved yet. Find them online, copy them, and paste them here. After that they work without internet.</p>
-              <div className={styles.actions}>
-                {online ? (
-                  <a className={styles.ghost} href={lyricsSearchUrl(song.title)} target="_blank" rel="noreferrer">
-                    Find lyrics ↗
-                  </a>
-                ) : (
-                  <span className={styles.offlineHint}>Offline: you can't search for lyrics right now</span>
-                )}
-                <button type="button" className={styles.primary} onClick={startEdit}>Paste lyrics</button>
+            </Match>
+            <Match when={true}>
+              <div class={styles.empty}>
+                <p>No lyrics saved yet. Find them online, copy them, and paste them here. After that they work without internet.</p>
+                <div class={styles.actions}>
+                  <Show
+                    when={props.online}
+                    fallback={<span class={styles.offlineHint}>Offline: you can't search for lyrics right now</span>}
+                  >
+                    <a class={styles.ghost} href={lyricsSearchUrl(props.song.title)} target="_blank" rel="noreferrer">
+                      Find lyrics ↗
+                    </a>
+                  </Show>
+                  <button type="button" class={styles.primary} onClick={startEdit}>Paste lyrics</button>
+                </div>
               </div>
-            </div>
-          )}
+            </Match>
+          </Switch>
         </div>
-      )}
+      </Show>
     </li>
   )
 }
 
+const ALL_IDS = [...LIKELY, ...WILDCARDS].map((s) => s.id)
+
 function LombaSihir() {
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true)
-  const offlineReady = useOfflineReady()
-  const [lyrics, setLyrics] = useState(loadLyrics)
-  const [played, setPlayed] = useState(loadPlayed)
-  const [sizeIdx, setSizeIdx] = useState(loadSize)
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [storageFailed, setStorageFailed] = useState(false)
+  const online = createOnline()
+  const offlineReady = createOfflineReady()
+  const [lyrics, setLyrics] = createSignal<Record<string, string>>({})
+  const [played, setPlayed] = createSignal<string[]>([])
+  const [sizeIdx, setSizeIdx] = createSignal(1)
+  const [openId, setOpenId] = createSignal<string | null>(null)
+  const [storageFailed, setStorageFailed] = createSignal(false)
+
+  // The page is prerendered without saved data; load it once it runs on the phone.
+  onMount(() => {
+    setLyrics(loadLyrics())
+    setPlayed(loadPlayed())
+    setSizeIdx(loadSize())
+  })
 
   // Each write starts from what is stored now, so another open tab's changes are not overwritten.
   // If storage is failing, fall back to this tab's state so earlier edits don't vanish on screen.
   const saveLyrics = (id: string, text: string) => {
-    const next = storageFailed ? { ...lyrics } : loadLyrics()
+    const next = storageFailed() ? { ...lyrics() } : loadLyrics()
     if (text) next[id] = text
     else delete next[id]
     setLyrics(next)
@@ -247,7 +267,7 @@ function LombaSihir() {
   }
 
   const togglePlayed = (id: string) => {
-    const current = storageFailed ? played : loadPlayed()
+    const current = storageFailed() ? played() : loadPlayed()
     const next = current.includes(id) ? current.filter((p) => p !== id) : [...current, id]
     setPlayed(next)
     setStorageFailed(!save(KEY_PLAYED, next))
@@ -260,88 +280,87 @@ function LombaSihir() {
   }
 
   const changeSize = (delta: number) => {
-    const next = Math.min(SIZES.length - 1, Math.max(0, sizeIdx + delta))
+    const next = Math.min(SIZES.length - 1, Math.max(0, sizeIdx() + delta))
     setSizeIdx(next)
     save(KEY_SIZE, next)
   }
 
-  const allIds = [...LIKELY, ...WILDCARDS].map((s) => s.id)
-  const playedCount = played.filter((id) => allIds.includes(id)).length
-  const savedCount = Object.keys(lyrics).filter((id) => allIds.includes(id)).length
+  const playedCount = () => played().filter((id) => ALL_IDS.includes(id)).length
+  const savedCount = () => Object.keys(lyrics()).filter((id) => ALL_IDS.includes(id)).length
 
   const renderList = (songs: Song[], offset: number) => (
-    <ol className={styles.list}>
-      {songs.map((s, i) => (
-        <SongCard
-          key={s.id}
-          song={s}
-          index={offset + i + 1}
-          open={openId === s.id}
-          played={played.includes(s.id)}
-          lyrics={lyrics[s.id] ?? ''}
-          online={online}
-          onToggle={() => setOpenId(openId === s.id ? null : s.id)}
-          onPlayed={() => togglePlayed(s.id)}
-          onSaveLyrics={(t) => saveLyrics(s.id, t)}
-        />
-      ))}
+    <ol class={styles.list}>
+      <For each={songs}>
+        {(s, i) => (
+          <SongCard
+            song={s}
+            index={offset + i() + 1}
+            open={openId() === s.id}
+            played={played().includes(s.id)}
+            lyrics={lyrics()[s.id] ?? ''}
+            online={online()}
+            onToggle={() => setOpenId(openId() === s.id ? null : s.id)}
+            onPlayed={() => togglePlayed(s.id)}
+            onSaveLyrics={(t) => saveLyrics(s.id, t)}
+          />
+        )}
+      </For>
     </ol>
   )
 
   return (
-    <main className={styles.page} style={{ '--lyric-size': `${SIZES[sizeIdx]}px` } as CSSProperties}>
-      <div className={styles.topbar}>
-        <Link to="/" className={styles.back}>← Home</Link>
-        <span className={`${styles.status} ${online ? styles.on : styles.off}`}>
-          {online ? 'Online' : 'Offline'}
-          {offlineReady && ' · saved for offline'}
+    <main class={styles.page} style={{ '--lyric-size': `${SIZES[sizeIdx()]}px` } as JSX.CSSProperties}>
+      <div class={styles.topbar}>
+        <span class={`${styles.status} ${online() ? styles.on : styles.off}`}>
+          {online() ? 'Online' : 'Offline'}
+          <Show when={offlineReady()}> · saved for offline</Show>
         </span>
       </div>
 
-      <header className={styles.hero}>
-        <p className={styles.kicker}>Concert companion</p>
-        <h1 className={styles.h1}>Lomba Sihir</h1>
-        <p className={styles.sub}>
+      <header class={styles.hero}>
+        <p class={styles.kicker}>Concert companion</p>
+        <h1 class={styles.h1}>Lomba Sihir</h1>
+        <p class={styles.sub}>
           A guess at the setlist, based on the band's late-2025 <em>Obrolan Jam 3 Pagi</em> shows.
           The real order will be different.
         </p>
       </header>
 
-      <section className={styles.tips}>
+      <section class={styles.tips}>
         <strong>Before you go:</strong> open this page once while you have internet, then paste lyrics for the songs you
         want. Everything is saved on this phone, so it works with bad or no signal at the venue. Tip: add it to your
         home screen so the browser keeps it.
       </section>
 
-      {storageFailed && (
-        <p className={styles.warn} role="alert">
+      <Show when={storageFailed()}>
+        <p class={styles.warn} role="alert">
           This browser would not save to the phone (private mode or full storage?). Your changes will be lost on
           reload. Try a normal browser tab.
         </p>
-      )}
+      </Show>
 
-      <div className={styles.toolbar}>
-        <span className={styles.progress}>
-          {playedCount} played · {savedCount} with lyrics
+      <div class={styles.toolbar}>
+        <span class={styles.progress}>
+          {playedCount()} played · {savedCount()} with lyrics
         </span>
-        <div className={styles.tools}>
-          <button type="button" className={styles.tool} onClick={() => changeSize(-1)} disabled={sizeIdx === 0} aria-label="Smaller lyrics">A−</button>
-          <button type="button" className={styles.tool} onClick={() => changeSize(1)} disabled={sizeIdx === SIZES.length - 1} aria-label="Bigger lyrics">A+</button>
-          {playedCount > 0 && (
-            <button type="button" className={styles.tool} onClick={resetPlayed}>Reset</button>
-          )}
+        <div class={styles.tools}>
+          <button type="button" class={styles.tool} onClick={() => changeSize(-1)} disabled={sizeIdx() === 0} aria-label="Smaller lyrics">A−</button>
+          <button type="button" class={styles.tool} onClick={() => changeSize(1)} disabled={sizeIdx() === SIZES.length - 1} aria-label="Bigger lyrics">A+</button>
+          <Show when={playedCount() > 0}>
+            <button type="button" class={styles.tool} onClick={resetPlayed}>Reset</button>
+          </Show>
         </div>
       </div>
 
-      <h2 className={styles.section}>Likely setlist</h2>
-      <p className={styles.hint}>Tap a number to mark the song as played. Tap the title to see its lyrics.</p>
+      <h2 class={styles.section}>Likely setlist</h2>
+      <p class={styles.hint}>Tap a number to mark the song as played. Tap the title to see its lyrics.</p>
       {renderList(LIKELY, 0)}
 
-      <h2 className={styles.section}>Wildcards</h2>
-      <p className={styles.hint}>Older songs that could come back.</p>
+      <h2 class={styles.section}>Wildcards</h2>
+      <p class={styles.hint}>Older songs that could come back.</p>
       {renderList(WILDCARDS, LIKELY.length)}
 
-      <footer className={styles.footer}>
+      <footer class={styles.footer}>
         Setlist based on 2025 shows listed on setlist.fm (crowd-sourced). Lyrics are not included here because of
         copyright. Paste your own and they stay on this device.
       </footer>
