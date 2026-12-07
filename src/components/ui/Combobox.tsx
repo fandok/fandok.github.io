@@ -25,10 +25,11 @@ export default function Combobox(props: {
   const filter = (option: string, text: string) => text === props.value || contains(option, text)
   const noMatch = () => typed() !== '' && typed() !== props.value && !props.options.some((o) => contains(o, typed()))
 
-  const clear = () => {
+  const clear = (e: MouseEvent) => {
     props.onChange(null)
-    // The clear button disappears with the value: keep keyboard focus in the field.
-    input?.focus()
+    // The clear button disappears with the value: keep keyboard focus in the field. Only for the
+    // keyboard (detail 0): after a tap, focusing the input would pop up a phone's keyboard.
+    if (e.detail === 0) input?.focus()
   }
 
   return (
@@ -69,7 +70,9 @@ export default function Combobox(props: {
       <KCombobox.Portal>
         <KCombobox.Content class={styles.content}>
           <Show when={noMatch()}>
-            <p class={styles.empty}>{props.emptyText}</p>
+            <p class={styles.empty} role="status">
+              {props.emptyText}
+            </p>
           </Show>
           <KCombobox.Listbox class={styles.listbox} />
         </KCombobox.Content>

@@ -1178,9 +1178,11 @@ function ChecklistGroup(props: {
           return (
             <Collapsible open={open()} onOpenChange={(o) => setOpenId(o ? item.id : null)}>
               <div class={styles.checkRow}>
-                {/* The root is a <label> around the hidden input, so a tap anywhere on the row toggles it. */}
+                {/* The root is a <label> around the hidden input, so a tap anywhere on the row toggles it.
+                    role="none" replaces Kobalte's default "group", which would wrap each row in an unnamed group. */}
                 <Checkbox
                   as="label"
+                  role="none"
                   class={`${styles.check} ${props.palette === 'red' ? styles.checkRed : ''}`}
                   checked={props.ticked.has(item.id)}
                   onChange={(checked) => props.onToggle(item.id, checked)}
