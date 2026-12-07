@@ -25,11 +25,14 @@ export default function Combobox(props: {
   const filter = (option: string, text: string) => text === props.value || contains(option, text)
   const noMatch = () => typed() !== '' && typed() !== props.value && !props.options.some((o) => contains(o, typed()))
 
-  const clear = (e: MouseEvent) => {
+  // How the clear button was last pressed. Keyboards and screen readers send no pointer events.
+  let pointerType = ''
+  const clear = () => {
     props.onChange(null)
-    // The clear button disappears with the value: keep keyboard focus in the field. Only for the
-    // keyboard (detail 0): after a tap, focusing the input would pop up a phone's keyboard.
-    if (e.detail === 0) input?.focus()
+    // The clear button disappears with the value, so move focus back to the field instead of
+    // losing it to <body>. Not after a finger tap: that would pop up the phone's keyboard.
+    if (pointerType !== 'touch') input?.focus()
+    pointerType = ''
   }
 
   return (
@@ -57,7 +60,13 @@ export default function Combobox(props: {
       <KCombobox.Control class={styles.field}>
         <KCombobox.Input class={styles.input} ref={input} />
         <Show when={props.value}>
-          <button type="button" class={styles.iconButton} aria-label={`Clear ${props.label.toLowerCase()}`} onClick={clear}>
+          <button
+            type="button"
+            class={styles.iconButton}
+            aria-label={`Clear ${props.label.toLowerCase()}`}
+            onPointerDown={(e) => (pointerType = e.pointerType)}
+            onClick={clear}
+          >
             ×
           </button>
         </Show>
@@ -69,11 +78,10 @@ export default function Combobox(props: {
       </KCombobox.Control>
       <KCombobox.Portal>
         <KCombobox.Content class={styles.content}>
-          <Show when={noMatch()}>
-            <p class={styles.empty} role="status">
-              {props.emptyText}
-            </p>
-          </Show>
+          {/* A live region that stays in the open list; only its text changes, so it is announced. */}
+          <p class={noMatch() ? styles.empty : styles.srOnly} role="status">
+            {noMatch() ? props.emptyText : ''}
+          </p>
           <KCombobox.Listbox class={styles.listbox} />
         </KCombobox.Content>
       </KCombobox.Portal>

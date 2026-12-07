@@ -164,7 +164,7 @@ function DataTable(props: { caption: string; unit: string; digits?: number; rows
         </span>
         Show as table
       </Collapsible.Trigger>
-      {/* Always in the HTML (for crawlers, and readable without JS); CSS hides it when closed. */}
+      {/* Always in the prerendered HTML so crawlers see the numbers; CSS hides it until opened. */}
       <Collapsible.Content class={styles.tableContent}>
         <table class={styles.table}>
           <caption>{props.caption}</caption>
