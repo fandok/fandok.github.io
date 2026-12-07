@@ -10,4 +10,4 @@ npm run preview  # preview the production build
 npm run lint
 ```
 
-See `CLAUDE.md` for the project structure and how to add a page, and `docs/solidstart-migration-benchmark.md` for the React → SolidStart migration benchmark.
+See `CLAUDE.md` for the project structure and how to add a page, and `docs/solidstart-migration-benchmark.md` for the React → SolidStart migration benchmark (harness in `bench/`).
