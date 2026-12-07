@@ -1,5 +1,4 @@
 import { createSignal, For, Show } from "solid-js"
-import { A } from "@solidjs/router"
 import styles from "./WorkoutPlan.module.css"
 
 type Scenario = "keep" | "cancel"
@@ -485,10 +484,6 @@ export default function WorkoutPlan() {
 
   return (
     <div class={styles.page}>
-      <div class={styles.back}>
-        <A href="/">← Home</A>
-      </div>
-
       <header class={styles.header}>
         <p class={styles.label}>15-Week Training Plan</p>
         <h1 class={styles.title}>Singapore + 10km Race</h1>

@@ -33,6 +33,7 @@ export default defineConfig({
           '/lomba-sihir',
           '/padel-level',
           '/sea-kickoff-rosters',
+          '/benchmark',
           '/404.html',
         ],
       },

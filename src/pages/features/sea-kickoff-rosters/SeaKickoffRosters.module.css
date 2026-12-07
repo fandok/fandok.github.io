@@ -281,15 +281,6 @@
   min-width: 200px;
 }
 
-.footer {
-  margin-top: 32px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  text-align: center;
-  font-size: 13px;
-  opacity: 0.7;
-}
-
 /* Mobile cards */
 .cards {
   list-style: none;

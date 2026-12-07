@@ -1,5 +1,4 @@
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch, type JSX } from 'solid-js'
-import { A } from '@solidjs/router'
 import styles from './LombaSihir.module.css'
 
 type Album = 'OJ3P' | 'SDdUD'
@@ -312,7 +311,6 @@ function LombaSihir() {
   return (
     <main class={styles.page} style={{ '--lyric-size': `${SIZES[sizeIdx()]}px` } as JSX.CSSProperties}>
       <div class={styles.topbar}>
-        <A href="/" class={styles.back}>← Home</A>
         <span class={`${styles.status} ${online() ? styles.on : styles.off}`}>
           {online() ? 'Online' : 'Offline'}
           {offlineReady() && ' · saved for offline'}

@@ -1,5 +1,4 @@
 import { createSignal } from 'solid-js'
-import { A } from '@solidjs/router'
 import styles from './Counter.module.css'
 
 function Counter() {
@@ -7,7 +6,6 @@ function Counter() {
 
   return (
     <main class={styles.counter}>
-      <A href="/" class={styles.backLink}>← Home</A>
       <h1>Counter</h1>
       <button
         class={styles.counterBtn}

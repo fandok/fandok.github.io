@@ -506,9 +506,6 @@ function createIsMobile() {
 
 function SeaKickoffRosters() {
   const isMobile = createIsMobile()
-  // Prerendered at build time: refresh the footer year in the browser.
-  const [year, setYear] = createSignal(new Date().getFullYear())
-  onMount(() => setYear(new Date().getFullYear()))
 
   const [search, setSearch] = createSignal('')
   const [sorting, setSorting] = createSignal<SortingState>([])
@@ -743,7 +740,6 @@ function SeaKickoffRosters() {
           </Show>
         </Show>
       </Show>
-      <footer class={styles.footer}>© {year()} fandok</footer>
     </main>
   )
 }

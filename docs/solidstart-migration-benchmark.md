@@ -13,7 +13,8 @@ React Compiler, Chakra UI on one page) to SolidStart 2 (Solid 1.9, every page pr
 - **Interactions**: desktop viewport, 4× CPU throttling, warm page. Time from a synchronous
   click/input to the next painted frame. Median of 20–30 repetitions.
 - **Build time** (`bench/buildtime.sh`): cold `npm run build` (caches cleared), 3 runs.
-- Raw results: `bench/result-react.json`, `bench/result-solid.json`.
+- Raw results: `bench/result-react.json`, `bench/result-solid.json`, `bench/result-revamp.json`.
+- The same numbers are shown as charts on the site at [`/benchmark`](https://fandok.github.io/benchmark).
 
 ## Summary
 
@@ -93,13 +94,40 @@ re-rendered styled components; in Solid only the checkbox and the count update.
 The build is ~1 s slower: it now type-checks, builds a client and a server bundle, and prerenders
 7 pages with Nitro (~0.3 s).
 
+## After the redesign
+
+The site then got a redesign (shared header and footer on every page, new home page, new
+`/benchmark` page). Same harness, same machine, same day:
+
+| | React | SolidStart | SolidStart + redesign |
+|---|---|---|---|
+| First paint, home | 904 ms | 396 ms | 452 ms |
+| First paint, median of the 7 pages | 960 ms | 440 ms | 452 ms |
+| First paint, Padel Level | 2152 ms | 464 ms | 484 ms |
+| JS downloaded, home (gzip) | 86.1 KB | 22.3 KB | 23.3 KB |
+| JS downloaded, rosters (gzip) | 110.4 KB | 47.0 KB | 48.0 KB |
+| Script time, Padel Level | 627 ms | 46 ms | 40 ms |
+| Padel checkbox → next frame (median) | 80.1 ms | 4.1 ms | 6.1 ms |
+| Rosters sort → next frame (median) | 302.8 ms | 252.1 ms | 245.6 ms |
+| Rosters: first player shown | 1354 ms | 851 ms | 775 ms |
+| Total JS+CSS+HTML gzip, same 7 pages* | 214.3 KB | 106.8 KB | 110.7 KB |
+| Cold build (3 runs) | 5.66 / 4.81 / 4.76 s | 5.79 / 5.86 / 5.59 s | 5.12 / 5.35 / 5.15 s |
+
+\* Excludes the KYC deck (static HTML in all builds) and the new `/benchmark` page (14.7 KB).
+Measured with one gzip pass over every output file, so the first two columns differ slightly from
+the summary above.
+
+The redesign costs about 4 KB in total, mostly the header and footer markup now in every page's
+HTML, and ~50 ms of first paint on the home page, which grew from 26 to 29 KB. The other
+differences between the two SolidStart columns are within run-to-run noise.
+
 ## Reproduce
 
 ```bash
 npm run build                                   # -> .output/public
 node bench/server.mjs .output/public 4174 &     # GitHub-Pages-like static server
 node bench/run.mjs http://localhost:4174 solid 7
-node bench/ready.mjs                            # expects React on :4173 and Solid on :4174
+node bench/ready.mjs solid=http://localhost:4174   # label=url pairs; default React :4173 + Solid :4174
 bench/buildtime.sh "$PWD" 3
 ```
 

@@ -32,6 +32,8 @@ Keep the literal `export default` (an `export { default } from ...` re-export lo
 **Page structure:**
 - `src/pages/` — top-level pages (`Home`, `NotFound`)
 - `src/pages/features/<name>/` — self-contained feature pages (each in their own folder)
+- `src/components/` — `SiteHeader` and `SiteFooter`, rendered around every page by `src/app.tsx`. Feature pages don't add their own "← Home" link or site footer.
+- Shared design tokens (`--text`, `--bg`, `--border`, `--accent`, `--surface-2`, `--brand-gradient`, …) live in `src/index.css`, with dark-mode values under `prefers-color-scheme: dark`.
 - CSS Modules (`.module.css`) for scoped styles on pages (use `class`, not `className`); inline styles for feature components
 - Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for pages outside the app (e.g. `/kyc`, which is `public/kyc.html`).
 - Page titles: `<Title>` from `@solidjs/meta`.
@@ -39,7 +41,9 @@ Keep the literal `export default` (an `export { default } from ...` re-export lo
 **Adding a new feature page:**
 1. Create `src/pages/features/<name>/<Name>.tsx`
 2. Add `src/routes/<name>.tsx` that imports and default-exports it
-3. Add an entry to the `features` array in `src/pages/Home.tsx` (this is what populates the home grid)
+3. Add an entry to the `features` array in `src/pages/Home.tsx` (this is what populates the home grid: title, description, emoji, tags)
+
+**Benchmark page:** `/benchmark` (`src/pages/features/benchmark/`) charts the React → SolidStart → redesign numbers from `bench/` (see `docs/solidstart-migration-benchmark.md`). Its data is typed constants in `Benchmark.tsx`; update them by hand after re-running the harness.
 
 **Data pattern:** `WorkoutPlan.tsx` shows the established pattern for data-heavy pages — large typed data structures defined in the same file as the component, no external data files or API calls.
 
