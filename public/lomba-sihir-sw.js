@@ -5,9 +5,8 @@ const CACHE = 'lomba-sihir-v2' // v2: assets moved to /_build/assets/ (SolidStar
 const PAGE = '/lomba-sihir'
 const MATCH = { ignoreVary: true } // hosts may send "Vary: Origin"; hashed assets never change
 
-// The page is prerendered (lomba-sihir.html). Only a 200 for this page is worth keeping: a 404
-// (e.g. /lomba-sihir/ with a trailing slash) is the site's NotFound page, and checking for the
-// root div filters out captive-portal and error pages.
+// The page is prerendered (lomba-sihir.html). Only a 200 for this page is kept or shown: checking
+// for the root div filters out captive-portal and host error pages.
 async function siteHtml(res) {
   if (!(res.headers.get('content-type') || '').includes('text/html')) return null
   const html = await res.clone().text()
@@ -73,8 +72,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return
 
   if (req.mode === 'navigate') {
-    // The scope is a prefix ("/lomba-sihir-sw.js", "/lomba-sihir/" are in it): only this page is ours.
-    if (!isPage(req.url)) return
+    // The scope is a prefix ("/lomba-sihir-sw.js" is in it): only this page is ours. "/lomba-sihir/"
+    // too: offline it gets the cached page, whose trailing-slash script then moves to /lomba-sihir.
+    if (!isPage(req.url) && url.pathname !== PAGE + '/') return
     const net = fetch(req)
     // Clone before the page consumes the body (this reaction is registered first, so it runs first).
     const copy = net.then((res) => res.clone())
@@ -87,9 +87,9 @@ self.addEventListener('fetch', (event) => {
         // covers the headers and reading the body for the check below.
         const deadline = Date.now() + 4000
         const res = await Promise.race([net, timeout(4000)])
-        if (res.type === 'opaqueredirect') return res // let the browser follow a host redirect
-        // Only our own page; a captive portal, host error page or a 404 mid-deploy gets the cached copy.
-        if (res.ok && (await Promise.race([siteHtml(res), timeout(Math.max(0, deadline - Date.now()))]))) return res
+        // Only our own page. A captive portal (often a redirect), host error page or a 404 mid-deploy
+        // gets the cached copy; with nothing cached, the network answer as it is.
+        if (res.ok && (await Promise.race([siteHtml(res), timeout(Math.max(500, deadline - Date.now()))]))) return res
         return (await cached()) || res
       } catch {
         return (await cached()) || net

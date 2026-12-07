@@ -41,6 +41,7 @@ export default function RouteError(props: { children: JSX.Element }) {
         // During the production prerender, let the error fail the build instead of shipping this
         // fallback as the page. (In dev SSR the fallback is more useful.)
         if (isServer && import.meta.env.PROD) throw err
+        if (isServer) console.error(err)
         return <Fallback error={err} reset={reset} />
       }}
     >
