@@ -1,5 +1,5 @@
 import { Combobox as KCombobox } from '@kobalte/core/combobox'
-import { Show } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import Chevron from './Chevron'
 import styles from './ui.module.css'
 
@@ -13,16 +13,34 @@ export default function Combobox(props: {
   options: string[]
   value: string | null
   onChange: (value: string | null) => void
+  /** Shown in the open list when nothing matches the typed text. */
+  emptyText: string
   class?: string
 }) {
+  let input: HTMLInputElement | undefined
+  const [typed, setTyped] = createSignal('')
+  const contains = (option: string, text: string) => option.toLowerCase().includes(text.trim().toLowerCase())
+  // The input shows the chosen option's text. Until the user types something else, list every
+  // option, so picking another one doesn't mean deleting the text first.
+  const filter = (option: string, text: string) => text === props.value || contains(option, text)
+  const noMatch = () => typed() !== '' && typed() !== props.value && !props.options.some((o) => contains(o, typed()))
+
+  const clear = () => {
+    props.onChange(null)
+    // The clear button disappears with the value: keep keyboard focus in the field.
+    input?.focus()
+  }
+
   return (
     <KCombobox<string>
       class={props.class}
       options={props.options}
       value={props.value}
       onChange={props.onChange}
+      onInputChange={setTyped}
       placeholder={props.placeholder}
-      defaultFilter="contains"
+      defaultFilter={filter}
+      allowsEmptyCollection
       triggerMode="focus"
       sameWidth
       gutter={6}
@@ -36,14 +54,9 @@ export default function Combobox(props: {
       <KCombobox.Label class={styles.srOnly}>{props.label}</KCombobox.Label>
       <KCombobox.HiddenSelect />
       <KCombobox.Control class={styles.field}>
-        <KCombobox.Input class={styles.input} />
+        <KCombobox.Input class={styles.input} ref={input} />
         <Show when={props.value}>
-          <button
-            type="button"
-            class={styles.iconButton}
-            aria-label={`Clear ${props.label.toLowerCase()}`}
-            onClick={() => props.onChange(null)}
-          >
+          <button type="button" class={styles.iconButton} aria-label={`Clear ${props.label.toLowerCase()}`} onClick={clear}>
             ×
           </button>
         </Show>
@@ -55,6 +68,9 @@ export default function Combobox(props: {
       </KCombobox.Control>
       <KCombobox.Portal>
         <KCombobox.Content class={styles.content}>
+          <Show when={noMatch()}>
+            <p class={styles.empty}>{props.emptyText}</p>
+          </Show>
           <KCombobox.Listbox class={styles.listbox} />
         </KCombobox.Content>
       </KCombobox.Portal>

@@ -67,11 +67,6 @@
   margin-bottom: 16px;
 }
 
-.search {
-  cursor: text;
-  padding: 9px 12px;
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;

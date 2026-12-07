@@ -574,7 +574,7 @@ function SeaKickoffRosters() {
       <section class={styles.controls} aria-label="Filters">
         <TextField value={search()} onChange={setSearch}>
           <TextField.Label class={ui.srOnly}>Search</TextField.Label>
-          <TextField.Input type="search" class={`${ui.field} ${styles.search}`} placeholder="Search player, team, notes…" />
+          <TextField.Input type="search" class={`${ui.field} ${ui.textInput}`} placeholder="Search player, team, notes…" />
         </TextField>
 
         <div
@@ -602,6 +602,7 @@ function SeaKickoffRosters() {
             class={styles.select}
             label="Team"
             placeholder="All teams"
+            emptyText="No team matches"
             options={TEAMS}
             value={(teamCol.getFilterValue() as string | undefined) ?? null}
             onChange={(v) => teamCol.setFilterValue(v ?? undefined)}
@@ -640,16 +641,19 @@ function SeaKickoffRosters() {
           phones (CSS only), so it is all in the prerendered HTML. */}
       <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
         <div class={styles.tableWrap}>
-          <table class={styles.table}>
-            <thead>
+          {/* Explicit roles: phones restyle these elements as cards (display: grid), and some browsers
+              drop the implicit table roles once display changes. */}
+          <table class={styles.table} role="table" aria-label="Players">
+            <thead role="rowgroup">
               <For each={table.getHeaderGroups()}>
                 {(hg) => (
-                  <tr>
+                  <tr role="row">
                     <For each={hg.headers}>
                       {(h) => {
                         const sorted = () => h.column.getIsSorted()
                         return (
                           <th
+                            role="columnheader"
                             aria-sort={
                               sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
                             }
@@ -677,13 +681,13 @@ function SeaKickoffRosters() {
                 )}
               </For>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               <For each={rows()}>
                 {(row) => (
-                  <tr>
+                  <tr role="row">
                     <For each={row.getVisibleCells()}>
                       {(cell) => (
-                        <td class={styles[`col_${cell.column.id}`]}>
+                        <td role="cell" class={styles[`col_${cell.column.id}`]}>
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
                       )}

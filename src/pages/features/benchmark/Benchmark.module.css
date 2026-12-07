@@ -347,6 +347,10 @@
   }
 }
 
+.tableContent:not([data-expanded]) {
+  display: none;
+}
+
 .tableArrow {
   display: inline-block;
   font-size: 12px;

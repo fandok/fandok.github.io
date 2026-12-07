@@ -1178,20 +1178,24 @@ function ChecklistGroup(props: {
           return (
             <Collapsible open={open()} onOpenChange={(o) => setOpenId(o ? item.id : null)}>
               <div class={styles.checkRow}>
+                {/* The root is a <label> around the hidden input, so a tap anywhere on the row toggles it. */}
                 <Checkbox
+                  as="label"
                   class={`${styles.check} ${props.palette === 'red' ? styles.checkRed : ''}`}
                   checked={props.ticked.has(item.id)}
                   onChange={(checked) => props.onToggle(item.id, checked)}
                 >
                   <Checkbox.Input class={styles.checkInput} />
-                  <Checkbox.Control class={styles.checkControl}>
+                  {/* Kobalte toggles on a click on the box; preventDefault stops the surrounding label from
+                      toggling it a second time. */}
+                  <Checkbox.Control class={styles.checkControl} onClick={(e) => e.preventDefault()}>
                     <Checkbox.Indicator class={styles.checkIndicator}>
                       <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                       </svg>
                     </Checkbox.Indicator>
                   </Checkbox.Control>
-                  <Checkbox.Label class={styles.checkLabel}>{item.text[lang()]}</Checkbox.Label>
+                  <span class={styles.checkLabel}>{item.text[lang()]}</span>
                 </Checkbox>
                 <Show when={item.terms}>
                   {(terms) => (

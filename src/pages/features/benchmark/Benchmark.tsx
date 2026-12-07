@@ -157,14 +157,15 @@ function Legend() {
 
 function DataTable(props: { caption: string; unit: string; digits?: number; rows: { label: string; values: Triple }[] }) {
   return (
-    <Collapsible class={styles.tableWrap}>
+    <Collapsible class={styles.tableWrap} forceMount>
       <Collapsible.Trigger class={styles.tableToggle}>
         <span class={styles.tableArrow} aria-hidden="true">
           ▸
         </span>
         Show as table
       </Collapsible.Trigger>
-      <Collapsible.Content>
+      {/* Always in the HTML (crawlers, find-in-page, before hydration); CSS hides it when closed. */}
+      <Collapsible.Content class={styles.tableContent}>
         <table class={styles.table}>
           <caption>{props.caption}</caption>
           <thead>

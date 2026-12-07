@@ -46,6 +46,12 @@
   }
 }
 
+/* A text input that is itself the field (e.g. a search box). Same file as .field, so it always wins. */
+.field.textInput {
+  padding: 9px 12px;
+  cursor: text;
+}
+
 .input {
   flex: 1;
   min-width: 0;
