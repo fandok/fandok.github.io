@@ -35,6 +35,8 @@ Keep the literal `export default` (an `export { default } from ...` re-export lo
 - `src/components/` — `SiteHeader` and `SiteFooter`, rendered around every page by `src/app.tsx`. Feature pages don't add their own "← Home" link or site footer.
 - Shared design tokens (`--text`, `--bg`, `--border`, `--accent`, `--surface-2`, `--brand-gradient`, …) live in `src/index.css`, with dark-mode values under `prefers-color-scheme: dark`.
 - CSS Modules (`.module.css`) for scoped styles on pages (use `class`, not `className`); inline styles for feature components
+- UI controls use **Kobalte** (`@kobalte/core` 0.13, the Solid 1 line; 2.x needs Solid 2): Button, ToggleButton, ToggleGroup, Collapsible, Checkbox, TextField. `src/components/ui/` holds the styled `Select` and `Combobox` wrappers and their shared `ui.module.css`. Import those styles as `ui from '~/components/ui/styles'`, because importing the `.module.css` through `~/` breaks the build ("Could not load src/$1").
+- Responsive layouts are CSS-only, so the prerendered HTML is already right: e.g. the roster table becomes cards on phones with a `@media` grid, and only its first 40 rows are prerendered.
 - Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for pages outside the app (e.g. `/kyc`, which is `public/kyc.html`).
 - Page titles: `<Title>` from `@solidjs/meta`.
 

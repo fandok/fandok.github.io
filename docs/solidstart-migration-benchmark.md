@@ -121,6 +121,32 @@ The redesign costs about 4 KB in total, mostly the header and footer markup now 
 HTML, and ~50 ms of first paint on the home page, which grew from 26 to 29 KB. The other
 differences between the two SolidStart columns are within run-to-run noise.
 
+## After Kobalte
+
+The controls then moved to [Kobalte](https://kobalte.dev) 0.13 (headless, Solid-native UI). The
+roster list was also changed to render as a table in the HTML, which CSS turns into cards on
+phones (it used to wait for JS `matchMedia`). Only the first 40 players are prerendered; the
+rest appear once JS loads. Same harness, against the redesign build:
+
+| | Redesign | + Kobalte |
+|---|---|---|
+| Rosters: first player shown | 775 ms | 475 ms |
+| JS downloaded, rosters (gzip) | 48 KB | 85 KB |
+| JS downloaded, Padel Level (gzip) | 43.2 KB | 62.4 KB |
+| JS downloaded, workout plan (gzip) | 29.7 KB | 45.6 KB |
+| JS downloaded, counter (gzip) | 22.0 KB | 27.1 KB |
+| Counter click → next frame (median) | 2.0 ms | 3.4 ms |
+| Padel checkbox → next frame (median) | 6.1 ms | 17.0 ms |
+| Lomba "played" toggle → next frame | 5.0 ms | 9.0 ms |
+| Rosters search → next frame | 126 ms | 155 ms |
+| Rosters sort → next frame | 246 ms | 356 ms |
+
+The roster list now shows up 300 ms sooner, and works without JS. In exchange, every page
+loads 5–37 KB more JS, and small taps take about twice as long, though they all stay under
+20 ms. The roster sort is now slower than in the React build (303 ms). A CPU profile shows
+the extra time going to general DOM work, with no single hotspot. Raw numbers:
+`bench/result-kobalte.json`.
+
 ## Reproduce
 
 ```bash

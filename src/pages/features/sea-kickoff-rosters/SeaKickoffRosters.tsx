@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from 'solid-js'
+import { createSignal, For, onMount, Show } from 'solid-js'
 import { Title } from '@solidjs/meta'
 import { TextField } from '@kobalte/core/text-field'
 import { ToggleButton } from '@kobalte/core/toggle-button'
@@ -487,6 +487,9 @@ function Profiles(props: { player: Player }) {
 
 const PAGE_TITLE = 'Valorant Indo Roster List'
 
+/** Players in the prerendered HTML (enough for the first screens on any device). */
+const PRERENDER_ROWS = 40
+
 const ROLE_OPTIONS = [
   { value: '', label: 'Main + Substitute' },
   { value: 'Main', label: 'Main only' },
@@ -539,6 +542,11 @@ function SeaKickoffRosters() {
   const roleCol = table.getColumn('role')!
   const selectedStatuses = () => (statusCol.getFilterValue() as Status[] | undefined) ?? []
   const rows = () => table.getRowModel().rows
+  // The prerendered HTML holds the first screens of players; the rest are added once the page runs.
+  // All 346 rows in the HTML made it ~370 KB and doubled the time to first paint on a slow phone.
+  const [rowLimit, setRowLimit] = createSignal(PRERENDER_ROWS)
+  onMount(() => setRowLimit(Infinity))
+  const shownRows = () => rows().slice(0, rowLimit())
   const filtered = () => search() !== '' || columnFilters().length > 0
   const statusCounts = () => statusCol.getFacetedUniqueValues()
   const mobileSort = () => {
@@ -682,7 +690,7 @@ function SeaKickoffRosters() {
               </For>
             </thead>
             <tbody role="rowgroup">
-              <For each={rows()}>
+              <For each={shownRows()}>
                 {(row) => (
                   <tr role="row">
                     <For each={row.getVisibleCells()}>
