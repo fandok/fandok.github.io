@@ -106,3 +106,28 @@
     }
   }
 }
+
+.error {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 48px 24px;
+
+  p {
+    max-width: 440px;
+  }
+
+  button {
+    font: inherit;
+    font-size: 15px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-h);
+    cursor: pointer;
+  }
+}

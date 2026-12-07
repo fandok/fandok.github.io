@@ -313,7 +313,7 @@ function LombaSihir() {
       <div class={styles.topbar}>
         <span class={`${styles.status} ${online() ? styles.on : styles.off}`}>
           {online() ? 'Online' : 'Offline'}
-          {offlineReady() && ' · saved for offline'}
+          <Show when={offlineReady()}> · saved for offline</Show>
         </span>
       </div>
 

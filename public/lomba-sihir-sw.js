@@ -5,10 +5,13 @@ const CACHE = 'lomba-sihir-v2' // v2: assets moved to /_build/assets/ (SolidStar
 const PAGE = '/lomba-sihir'
 const MATCH = { ignoreVary: true } // hosts may send "Vary: Origin"; hashed assets never change
 
-// The page is prerendered (lomba-sihir.html), but a 404 (404.html) is still the app if it is our HTML.
-// Checking for the root div filters out captive-portal and error pages.
+// The page is prerendered (lomba-sihir.html). Only a 200 for this page is worth keeping: a 404
+// (e.g. /lomba-sihir/ with a trailing slash) is the site's NotFound page, and checking for the
+// root div filters out captive-portal and error pages.
 async function appHtml(res) {
-  if (!(res.ok || res.status === 404)) return null
+  if (!res.ok) return null
+  const path = new URL(res.url || PAGE, self.location.origin).pathname
+  if (path !== PAGE && path !== PAGE + '.html') return null
   if (!(res.headers.get('content-type') || '').includes('text/html')) return null
   const html = await res.clone().text()
   return html.includes('id="root"') ? html : null
@@ -74,7 +77,8 @@ self.addEventListener('fetch', (event) => {
       try {
         // Bad signal at a venue: don't wait forever before showing the cached copy.
         const res = await Promise.race([net, timeout(4000)])
-        if (await appHtml(res)) return res
+        // A real answer from the site (this page, or its 404 page for another URL): show it.
+        if (res.ok || res.status === 404) return res
         return (await cached()) || res
       } catch {
         return (await cached()) || net

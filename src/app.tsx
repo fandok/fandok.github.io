@@ -4,6 +4,7 @@ import { FileRoutes } from '@solidjs/start/router'
 import { Suspense } from 'solid-js'
 import SiteHeader from './components/SiteHeader'
 import SiteFooter from './components/SiteFooter'
+import RouteError from './components/RouteError'
 import './index.css'
 
 export default function App() {
@@ -13,7 +14,9 @@ export default function App() {
         <MetaProvider>
           <Title>fandok.github.io</Title>
           <SiteHeader />
-          <Suspense>{props.children}</Suspense>
+          <RouteError>
+            <Suspense>{props.children}</Suspense>
+          </RouteError>
           <SiteFooter />
         </MetaProvider>
       )}

@@ -587,8 +587,8 @@ export default function WorkoutPlan() {
                                         <div class={styles.dayMeta}>
                                           <div class={styles.dayLabel}>
                                             {day.label}
-                                            {day.holiday && <span class={styles.holidayBadge}>PH</span>}
-                                            {day.today && <span class={styles.todayBadge}>TODAY</span>}
+                                            <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
+                                            <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
                                           </div>
                                           <div class={styles.dayTiming}>{day.timing}</div>
                                         </div>

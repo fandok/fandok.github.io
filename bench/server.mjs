@@ -7,6 +7,7 @@ const [root, port] = [path.resolve(process.argv[2]), Number(process.argv[3] || 4
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
 function resolve(p) {
   const f = path.join(root, decodeURIComponent(p))
+  if (f !== root && !f.startsWith(root + path.sep)) return [path.join(root, '404.html'), 404] // no ../ out of root
   for (const c of [f, path.join(f, 'index.html'), f + '.html']) if (fs.existsSync(c) && fs.statSync(c).isFile()) return [c, 200]
   return [path.join(root, '404.html'), 404]
 }

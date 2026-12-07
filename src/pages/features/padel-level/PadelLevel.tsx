@@ -1450,7 +1450,7 @@ function ShareCard(props: { ref: (el: HTMLDivElement) => void; assessment: Asses
                 <div class={styles.cardBarHead}>
                   <p>
                     {cat.emoji} {cat.name[lang()]}
-                    {c.anchorsTicked.length > 0 && ' 🚩'}
+                    <Show when={c.anchorsTicked.length > 0}> 🚩</Show>
                   </p>
                   <p class={styles.semibold}>
                     {c.score}/{c.max}
