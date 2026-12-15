@@ -11,13 +11,13 @@ npm run lint       # ESLint (with eslint-plugin-solid)
 npm run preview    # preview the production build locally
 ```
 
-No test suite configured.
+No test suite configured. CI (`.github/workflows/deploy.yml`) installs with Bun (`bun install`, `bun run build`, keyed on `bun.lock`) on Node 24; Nitro needs Node >= 22.22.
 
 ## Architecture
 
 **Stack:** SolidStart 2 (Solid 1.9) + TypeScript + Vite + `@solidjs/router`. Deployed as a static GitHub Pages site.
 
-**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. New routes are found by crawling links from `/`; add a route to `prerender.routes` if nothing links to it.
+**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. Prerender uses `crawlLinks` plus an explicit `prerender.routes` list, which by convention names every route; `failOnError: true` fails the build on any prerender error. `/kyc` is a standalone static page (`public/kyc.html`): the crawler ignores it and a dev-server middleware rewrites `/kyc` to `/kyc.html`.
 
 **Prerendering means code runs at build time, not only in the browser.** Never touch `window`, `document`, `localStorage`, `navigator` or `matchMedia` during render or at module top level. Read them in `onMount` (or event handlers) and start from a default the prerendered HTML can show. Things that depend on screen width are better done in CSS.
 
@@ -32,9 +32,9 @@ Keep the literal `export default` (an `export { default } from ...` re-export lo
 **Page structure:**
 - `src/pages/` — top-level pages (`Home`, `NotFound`)
 - `src/pages/features/<name>/` — self-contained feature pages (each in their own folder)
-- `src/components/` — `SiteHeader` and `SiteFooter`, rendered around every page by `src/app.tsx`. Feature pages don't add their own "← Home" link or site footer.
+- `src/components/` — `SiteHeader`, `SiteFooter` and `RouteError` (error boundary around each page), rendered by `src/app.tsx`. Feature pages don't add their own "← Home" link or site footer.
 - Shared design tokens (`--text`, `--bg`, `--border`, `--accent`, `--surface-2`, `--brand-gradient`, …) live in `src/index.css`, with dark-mode values under `prefers-color-scheme: dark`.
-- CSS Modules (`.module.css`) for scoped styles on pages (use `class`, not `className`); inline styles for feature components
+- Each page has a sibling CSS Module (`<Name>.module.css`; use `class`, not `className`). Inline `style` only for data-driven values (bar widths, per-item colors).
 - Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for pages outside the app (e.g. `/kyc`, which is `public/kyc.html`).
 - Page titles: `<Title>` from `@solidjs/meta`.
 
@@ -42,6 +42,7 @@ Keep the literal `export default` (an `export { default } from ...` re-export lo
 1. Create `src/pages/features/<name>/<Name>.tsx`
 2. Add `src/routes/<name>.tsx` that imports and default-exports it
 3. Add an entry to the `features` array in `src/pages/Home.tsx` (this is what populates the home grid: title, description, emoji, tags)
+4. Add `/<name>` to `prerender.routes` in `vite.config.ts`
 
 **Benchmark page:** `/benchmark` (`src/pages/features/benchmark/`) charts the React → SolidStart → redesign numbers from `bench/` (see `docs/solidstart-migration-benchmark.md`). Its data is typed constants in `Benchmark.tsx`; update them by hand after re-running the harness.
 
