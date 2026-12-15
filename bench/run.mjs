@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 import fs from 'node:fs'
 const [base, label, runsArg] = process.argv.slice(2)
 const RUNS = Number(runsArg || 7)
-const ROUTES = ['/', '/counter', '/workout-plan', '/kyc', '/lomba-sihir', '/padel-level', '/sea-kickoff-rosters', '/nope']
+const ROUTES = ['/', '/counter', '/workout-plan', '/kyc', '/padel-level', '/sea-kickoff-rosters', '/nope']
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 
 const initScript = () => {
@@ -74,10 +74,6 @@ async function interactions(browser) {
   await page.waitForSelector('input[type=checkbox]')
   res.padelCheckbox = await measure(`const c=[...document.querySelectorAll('label')].filter(l=>l.querySelector('input[type=checkbox]')); c[(i*3)%c.length].click()`, 30)
   res.padelStep = await measure(`[...document.querySelectorAll('button')].find(b => !b.disabled && (i%2 ? b.textContent.includes('Back') : b.textContent.trim().startsWith('Next:'))).click()`, 20)
-
-  await page.goto(base + '/lomba-sihir'); await page.waitForSelector('ol li')
-  res.lombaPlayed = await measure(`document.querySelectorAll('ol li button[aria-pressed]')[i%5].click()`, 30)
-  res.lombaExpand = await measure(`document.querySelectorAll('ol li button[aria-expanded]')[i%7].click()`, 30)
 
   await page.goto(base + '/'); await page.waitForSelector('a[href="/workout-plan"]')
   res.navHomeToWorkout = await measure(`(i%2 ? document.querySelector('a[href="/"]') : document.querySelector('a[href="/workout-plan"]'))?.click()`, 20)
