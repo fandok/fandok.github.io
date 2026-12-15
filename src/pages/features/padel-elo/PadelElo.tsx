@@ -5,8 +5,9 @@ import styles from './PadelElo.module.css'
 
 // ── Rating model ─────────────────────────────────────────────────────────────
 // Elo base and rating-tiered K follow Song (2023), arXiv:2310.13719, Eqs. 5–6.
-// The gender offset, per-player expected score and margin multiplier are this page's
-// adaptation for padel doubles, not from the paper.
+// The new-pair shrink approximates the variance correction in Düring, Fischer & Wolfram
+// (2021), arXiv:2109.15046, Eq. 6. The gender offset, per-player expected score and margin
+// multiplier are this page's adaptation for padel doubles, not from either paper.
 
 type Gender = 'M' | 'F'
 type Team = 'A' | 'B'
@@ -23,10 +24,12 @@ const PROVISIONAL_MATCHES = 10
 const MIN_K = 15
 const MAX_MARGIN_BONUS = 0.5
 const DEFAULT_GENDER_OFFSET = 100
+const NEW_PAIR_MATCHES = 3
+const NEW_PAIR_SHRINK = 0.2
 const START_RATING = 1000
 const RATING_PER_LEVEL = 200
 
-/** K = 35 − 5·⌊R/400⌋ (paper, Eq. 6), floored so top players still move. */
+/** K = 35 − 5·⌊R/400⌋ (Song 2023, Eq. 6), floored so top players still move. */
 function tieredK(rating: number): number {
   return Math.max(MIN_K, 35 - 5 * Math.floor(rating / ELO_SCALE))
 }
@@ -85,6 +88,7 @@ const LEVEL_SEEDS = [1, 2, 3, 4, 5, 5.5]
 const LOG_FIELDS = [
   'Date and session',
   'All four players and who partnered whom',
+  'How many matches each pair has played together',
   'Gender of each player',
   'Final score in games (e.g. 6–3)',
   'Rating before and after, so the formula can be replayed later',
@@ -182,7 +186,7 @@ function PadelElo() {
           farming points by always partnering beginners.
         </p>
         <p class={styles.note}>
-          The paper splits a team's change by each player's in-game performance score (<code>PS / PS_team</code>
+          Song's paper splits a team's change by each player's in-game performance score (<code>PS / PS_team</code>
           ). Padel sessions don't record a per-player stat, so own rating stands in for it.
         </p>
       </section>
@@ -344,7 +348,7 @@ function PadelElo() {
 
       <section class={styles.section}>
         <h2>5. K-factor and new players</h2>
-        <p>The paper lowers K as the rating rises. With a floor of {MIN_K}:</p>
+        <p>Song's paper lowers K as the rating rises. With a floor of {MIN_K}:</p>
         <pre class={styles.formula}>{`K = max(${MIN_K}, 35 − 5 × ⌊R / 400⌋)`}</pre>
         <div class={styles.chips}>
           <For each={K_EXAMPLES}>
@@ -369,11 +373,16 @@ function PadelElo() {
             )}
           </For>
         </div>
+        <p>
+          Why keep K small once ratings settle: Düring et al. prove ratings converge to true strength only when the step
+          size is small and the win-chance curve is gentle. A large K, or very uneven teams, blurs everyone toward the
+          middle. The 400 scale and the K floor keep the steps small.
+        </p>
       </section>
 
       <section class={styles.section}>
         <h2>6. Optional: score margin</h2>
-        <p>The paper only uses win or loss. Padel has a game score, so a 6–0 can count for more than a 7–6:</p>
+        <p>Both papers use only win or loss. Padel has a game score, so a 6–0 can count for more than a 7–6:</p>
         <pre class={styles.formula}>
           {`M = 1 + ${MAX_MARGIN_BONUS} × (games_won − games_lost) / total_games\nΔ = K × M × (S − E)`}
         </pre>
@@ -384,7 +393,27 @@ function PadelElo() {
       </section>
 
       <section class={styles.section}>
-        <h2>7. What to log during the trial</h2>
+        <h2>7. Optional: new pairs</h2>
+        <p>
+          Padel partners rotate, so a pair's real strength varies more than the average of two ratings suggests. Düring
+          et al. show that this variance pulls the expected result toward 50/50:
+        </p>
+        <pre class={styles.formula}>{'E ≈ b(Δ) + ½ × b″(Δ) × (σ_A² + σ_B²)'}</pre>
+        <p>
+          Here b is the win-chance curve, Δ the rating gap, and σ² how much a side's strength varies from match to
+          match. For the favourite this term is negative, so the more a pair varies, the less sure the win. A simple
+          stand-in for padel: for a pair's first {NEW_PAIR_MATCHES} matches together, shrink each player's expected
+          score toward 50%:
+        </p>
+        <pre class={styles.formula}>{`E_new_pair = 0.5 + (E − 0.5) × ${1 - NEW_PAIR_SHRINK}`}</pre>
+        <p>
+          A strong player with an unfamiliar partner then loses less on an upset, and gains a little more on a win. The{' '}
+          {NEW_PAIR_SHRINK} shrink is a starting guess; like G, tune it on the trial log, or leave it off.
+        </p>
+      </section>
+
+      <section class={styles.section}>
+        <h2>8. What to log during the trial</h2>
         <ul class={styles.list}>
           <For each={LOG_FIELDS}>{(field) => <li>{field}</li>}</For>
         </ul>
@@ -395,7 +424,7 @@ function PadelElo() {
       </section>
 
       <section class={styles.section}>
-        <h2>About the paper</h2>
+        <h2>About the papers</h2>
         <p>
           Yuhan Song,{' '}
           <a href="https://arxiv.org/abs/2310.13719" target="_blank" rel="noopener noreferrer">
@@ -405,8 +434,17 @@ function PadelElo() {
           result between teammates.
         </p>
         <p class={styles.note}>
-          Caveats: the paper studies 5v5 online games, not padel. It is simulation-only and reports convergence plots,
-          not prediction accuracy. The gender offset, per-player expected score and margin multiplier are this page's
+          Bertram Düring, Michael Fischer and Marie-Therese Wolfram,{' '}
+          <a href="https://arxiv.org/abs/2109.15046" target="_blank" rel="noopener noreferrer">
+            “An Elo-type rating model for players and teams of variable strength”
+          </a>{' '}
+          (arXiv 2109.15046, 2021). Taken from it: the reason to keep K small, and the effect of team variance on the
+          expected result.
+        </p>
+        <p class={styles.note}>
+          Caveats: neither paper studies padel, doubles or gender. Song covers 5v5 online games; Düring et al. use
+          football squads as the example. Both are simulation-only and report no prediction accuracy on real matches.
+          The gender offset, per-player expected score, new-pair shrink and margin multiplier are this page's
           suggestions. Validate them on Clubhouse's own match log.
         </p>
       </section>
