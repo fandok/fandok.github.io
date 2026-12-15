@@ -1,4 +1,4 @@
-import { For, createMemo, createSignal } from 'solid-js'
+import { For, Index, createMemo, createSignal } from 'solid-js'
 import { Title } from '@solidjs/meta'
 import { A } from '@solidjs/router'
 import styles from './PadelElo.module.css'
@@ -64,7 +64,11 @@ function rateMatch(players: readonly Player[], settings: Settings): PlayerResult
     const opponent: Team = p.team === 'A' ? 'B' : 'A'
     const expected = expectedScore(effective(p), teamAverage(opponent))
     const actual = p.team === settings.winner ? 1 : 0
-    return { ...p, expected, delta: tieredK(p.rating) * margin * (actual - expected) }
+    return {
+      ...p,
+      expected,
+      delta: tieredK(p.rating) * margin * (actual - expected),
+    }
   })
 }
 
@@ -88,9 +92,11 @@ const LOG_FIELDS = [
 
 const formatSigned = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1)}`
 
-const toNumber = (value: string, fallback: number) => {
-  const n = Number(value)
-  return value.trim() !== '' && Number.isFinite(n) ? n : fallback
+/** Input handler that ignores an empty or invalid field, so clearing it to retype doesn't snap back. */
+const onNumberInput = (apply: (value: number) => void) => (e: { currentTarget: HTMLInputElement }) => {
+  const raw = e.currentTarget.value
+  const n = Number(raw)
+  if (raw.trim() !== '' && Number.isFinite(n)) apply(n)
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -142,8 +148,7 @@ function PadelElo() {
           <li>A pair's strength is the average of its two players.</li>
           <li>Each player's win chance is their own (adjusted) rating against the opposing pair's average.</li>
           <li>
-            Change = <code>K × (result − expected)</code>. K is bigger for new players and smaller for high
-            ratings.
+            Change = <code>K × (result − expected)</code>. K is bigger for new players and smaller for high ratings.
           </li>
         </ol>
       </section>
@@ -155,26 +160,26 @@ function PadelElo() {
           {'E = 1 / (1 + 10^((R_opp − R_own) / 400))\nR_new = R_old + K × (S − E)      S = 1 win, 0 loss'}
         </pre>
         <p>
-          A 400-point gap means the stronger side is expected to win about 10 of 11 matches. Beating someone you
-          were expected to beat earns little; an upset earns a lot. Ratings self-correct, so a wrong start fades
-          after enough matches.
+          A 400-point gap means the stronger side is expected to win about 10 of 11 matches. Beating someone you were
+          expected to beat earns little; an upset earns a lot. Ratings self-correct, so a wrong start fades after enough
+          matches.
         </p>
       </section>
 
       <section class={styles.section}>
         <h2>2. Doubles: rate the pair, update each player</h2>
         <p>
-          Padel is 2 vs 2, and players change partners every session. So the rating lives on the player, and the
-          pair is built per match:
+          Padel is 2 vs 2, and players change partners every session. So the rating lives on the player, and the pair is
+          built per match:
         </p>
         <pre class={styles.formula}>
           {'R_pair = (R_1 + R_2) / 2\nE_i    = 1 / (1 + 10^((R_opponent_pair − R_i) / 400))\nΔ_i    = K_i × (S − E_i)'}
         </pre>
         <p>
           Using each player's own rating for <code>E_i</code> (not the pair average) decides how a result is split
-          between partners. In a win, the weaker partner gains more, because they were the bigger underdog. In a
-          loss, the stronger partner drops more, because they were expected to carry the pair. This stops strong
-          players from farming points by always partnering beginners.
+          between partners. In a win, the weaker partner gains more, because they were the bigger underdog. In a loss,
+          the stronger partner drops more, because they were expected to carry the pair. This stops strong players from
+          farming points by always partnering beginners.
         </p>
         <p class={styles.note}>
           The paper splits a team's change by each player's in-game performance score (<code>PS / PS_team</code>
@@ -185,8 +190,8 @@ function PadelElo() {
       <section class={styles.section}>
         <h2>3. Gender: an offset in the odds, not in the rating</h2>
         <p>
-          In open sessions men and women play each other, and at the same rating the man is usually the
-          favourite. Treat that as a known head start when computing odds:
+          In open sessions men and women play each other, and at the same rating the man is usually the favourite. Treat
+          that as a known head start when computing odds:
         </p>
         <pre class={styles.formula}>{'R_effective = R + G   if man\nR_effective = R       if woman'}</pre>
         <p>The offset is used only inside the expected score. The stored rating never includes it. The effect:</p>
@@ -201,15 +206,15 @@ function PadelElo() {
             <strong>Same gender on both sides:</strong> the offsets cancel. It is plain Elo.
           </li>
           <li>
-            <strong>Mixed pairs:</strong> a man + woman pair carries half an offset. Men's pair vs mixed pair is a
-            G/2 head start; men's pair vs women's pair is a full G.
+            <strong>Mixed pairs:</strong> a man + woman pair carries half an offset. Men's pair vs mixed pair is a G/2
+            head start; men's pair vs women's pair is a full G.
           </li>
         </ul>
         <p>
           <strong>Pick G from data, not by feel.</strong> Start with G = {DEFAULT_GENDER_OFFSET}. After the trial,
-          replay all matches with mixed genders using G = 0, 50, 100, 150, 200. Keep the G whose predicted win
-          chances match real results best (lowest average of <code>(S − E)²</code>). When G is right, a man and a
-          woman with the same rating win about as often against the same opponents.
+          replay all matches with mixed genders using G = 0, 50, 100, 150, 200. Keep the G whose predicted win chances
+          match real results best (lowest average of <code>(S − E)²</code>). When G is right, a man and a woman with the
+          same rating win about as often against the same opponents.
         </p>
       </section>
 
@@ -237,7 +242,7 @@ function PadelElo() {
                 min="0"
                 max="7"
                 value={winnerGames()}
-                onInput={(e) => setWinnerGames(toNumber(e.currentTarget.value, 0))}
+                onInput={onNumberInput(setWinnerGames)}
                 aria-label="Winner games"
               />
               –
@@ -246,7 +251,7 @@ function PadelElo() {
                 min="0"
                 max="7"
                 value={loserGames()}
-                onInput={(e) => setLoserGames(toNumber(e.currentTarget.value, 0))}
+                onInput={onNumberInput(setLoserGames)}
                 aria-label="Loser games"
               />
             </span>
@@ -259,7 +264,7 @@ function PadelElo() {
               max="300"
               step="25"
               value={genderOffset()}
-              onInput={(e) => setGenderOffset(toNumber(e.currentTarget.value, DEFAULT_GENDER_OFFSET))}
+              onInput={onNumberInput(setGenderOffset)}
             />
           </label>
           <label class={styles.check}>
@@ -281,50 +286,59 @@ function PadelElo() {
               </tr>
             </thead>
             <tbody>
-              <For each={withGender()}>
+              <Index each={withGender()}>
                 {(row, i) => (
-                  <tr classList={{ [styles.teamB]: row.team === 'B' }}>
+                  <tr classList={{ [styles.teamB]: row().team === 'B' }}>
                     <td>
-                      {row.name}
-                      {row.team === winner() ? ' 🏆' : ''}
+                      {row().name}
+                      {row().team === winner() ? ' 🏆' : ''}
                     </td>
                     <td>
                       <input
                         type="number"
                         step="50"
-                        value={row.rating}
-                        onInput={(e) => updatePlayer(i(), { rating: toNumber(e.currentTarget.value, row.rating) })}
-                        aria-label={`${row.name} rating`}
+                        value={row().rating}
+                        onInput={onNumberInput((rating) => updatePlayer(i, { rating }))}
+                        aria-label={`${row().name} rating`}
                       />
                     </td>
                     <td>
                       <select
-                                                onChange={(e) => updatePlayer(i(), { gender: e.currentTarget.value as Gender })}
-                        aria-label={`${row.name} gender`}
+                        onChange={(e) =>
+                          updatePlayer(i, {
+                            gender: e.currentTarget.value as Gender,
+                          })
+                        }
+                        aria-label={`${row().name} gender`}
                       >
-                        <option value="M" selected={row.gender === 'M'}>
+                        <option value="M" selected={row().gender === 'M'}>
                           M
                         </option>
-                        <option value="F" selected={row.gender === 'F'}>
+                        <option value="F" selected={row().gender === 'F'}>
                           F
                         </option>
                       </select>
                     </td>
-                    <td>{Math.round(row.expected * 100)}%</td>
-                    <td classList={{ [styles.up]: row.delta > 0, [styles.down]: row.delta < 0 }}>
-                      {formatSigned(row.delta)}
+                    <td>{Math.round(row().expected * 100)}%</td>
+                    <td
+                      classList={{
+                        [styles.up]: row().delta > 0,
+                        [styles.down]: row().delta < 0,
+                      }}
+                    >
+                      {formatSigned(row().delta)}
                     </td>
-                    <td class={styles.muted}>{formatSigned(withoutGender()[i()].delta)}</td>
+                    <td class={styles.muted}>{formatSigned(withoutGender()[i].delta)}</td>
                   </tr>
                 )}
-              </For>
+              </Index>
             </tbody>
           </table>
         </div>
         <p class={styles.note}>
-          Default setup: a mixed pair beats a women's pair, everyone rated 1200. With G the man gains less than
-          his partner, and the losers drop less than in plain Elo, because the mixed pair was the favourite. Set
-          the winner to Pair B to see the upset reward.
+          Default setup: a mixed pair beats a women's pair, everyone rated 1200. With G the man gains less than his
+          partner, and the losers drop less than in plain Elo, because the mixed pair was the favourite. Set the winner
+          to Pair B to see the upset reward.
         </p>
       </section>
 
@@ -342,9 +356,8 @@ function PadelElo() {
           </For>
         </div>
         <p>
-          For a player's first {PROVISIONAL_MATCHES} matches, double K so they reach the right rating fast. To
-          avoid starting everyone at the same number, seed from the{' '}
-          <A href="/padel-level">padel level self-check</A>:
+          For a player's first {PROVISIONAL_MATCHES} matches, double K so they reach the right rating fast. To avoid
+          starting everyone at the same number, seed from the <A href="/padel-level">padel level self-check</A>:
         </p>
         <pre class={styles.formula}>{`R_start = ${START_RATING} + ${RATING_PER_LEVEL} × (level − 1)`}</pre>
         <div class={styles.chips}>
@@ -365,8 +378,8 @@ function PadelElo() {
           {`M = 1 + ${MAX_MARGIN_BONUS} × (games_won − games_lost) / total_games\nΔ = K × M × (S − E)`}
         </pre>
         <p>
-          M stays between 1 and 1.5: a close win is near plain Elo, a whitewash is worth up to 50% more. Leave it
-          off for the first trial; turn it on once the base model looks right.
+          M stays between 1 and 1.5: a close win is near plain Elo, a whitewash is worth up to 50% more. Leave it off
+          for the first trial; turn it on once the base model looks right.
         </p>
       </section>
 
@@ -376,8 +389,8 @@ function PadelElo() {
           <For each={LOG_FIELDS}>{(field) => <li>{field}</li>}</For>
         </ul>
         <p>
-          With this log, any formula or parameter (G, K, margin) can be replayed over the full history and
-          compared, so rule changes later need no guessing.
+          With this log, any formula or parameter (G, K, margin) can be replayed over the full history and compared, so
+          rule changes later need no guessing.
         </p>
       </section>
 
@@ -388,13 +401,13 @@ function PadelElo() {
           <a href="https://arxiv.org/abs/2310.13719" target="_blank" rel="noopener noreferrer">
             “Analysis of ELO Rating Scheme in MOBA Games”
           </a>{' '}
-          (arXiv 2310.13719, 2023). Taken from it: the Elo update, the rating-tiered K, and the idea of splitting a
-          team result between teammates.
+          (arXiv 2310.13719, 2023). Taken from it: the Elo update, the rating-tiered K, and the idea of splitting a team
+          result between teammates.
         </p>
         <p class={styles.note}>
-          Caveats: the paper studies 5v5 online games, not padel. It is simulation-only and reports convergence
-          plots, not prediction accuracy. The gender offset, per-player expected score and margin multiplier are
-          this page's suggestions. Validate them on Clubhouse's own match log.
+          Caveats: the paper studies 5v5 online games, not padel. It is simulation-only and reports convergence plots,
+          not prediction accuracy. The gender offset, per-player expected score and margin multiplier are this page's
+          suggestions. Validate them on Clubhouse's own match log.
         </p>
       </section>
     </main>
