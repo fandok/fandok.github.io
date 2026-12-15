@@ -22,6 +22,14 @@ const features: Feature[] = [
     tags: ['Quiz', 'EN / ID', 'Share image'],
   },
   {
+    path: '/padel-elo',
+    title: 'Padel Elo Proposal',
+    description: 'An Elo rating for padel doubles, with mixed pairs and a gender offset.',
+    emoji: '📈',
+    tags: ['Interactive', 'Rating'],
+    isNew: true,
+  },
+  {
     path: '/sea-kickoff-rosters',
     title: 'Valorant Indo Roster List',
     description: 'Indonesian Valorant Riot IDs cross-checked against vlr.gg and Liquipedia.',

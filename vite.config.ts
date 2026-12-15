@@ -31,6 +31,7 @@ export default defineConfig({
           '/counter',
           '/workout-plan',
           '/padel-level',
+          '/padel-elo',
           '/sea-kickoff-rosters',
           '/benchmark',
           '/404.html',
