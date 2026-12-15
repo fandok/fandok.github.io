@@ -22,13 +22,6 @@ const features: Feature[] = [
     tags: ['Quiz', 'EN / ID', 'Share image'],
   },
   {
-    path: '/lomba-sihir',
-    title: 'Lomba Sihir Setlist',
-    description: 'Likely concert setlist with your own lyrics, saved for offline.',
-    emoji: '🎤',
-    tags: ['Works offline'],
-  },
-  {
     path: '/sea-kickoff-rosters',
     title: 'Valorant Indo Roster List',
     description: 'Indonesian Valorant Riot IDs cross-checked against vlr.gg and Liquipedia.',

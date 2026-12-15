@@ -30,7 +30,6 @@ export default defineConfig({
           '/',
           '/counter',
           '/workout-plan',
-          '/lomba-sihir',
           '/padel-level',
           '/sea-kickoff-rosters',
           '/benchmark',

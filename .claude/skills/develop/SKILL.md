@@ -31,7 +31,7 @@ Check it against repo conventions:
   2. route file `src/routes/<name>.tsx` (imports the page, `export default Page`)
   3. entry in the `features` array in `src/pages/Home.tsx`
 - Data-heavy pages: typed data in the same file as the component (see `WorkoutPlan.tsx`). No external data files or API calls.
-- Styles: CSS Modules for pages, inline styles for feature components.
+- Styles: each page has a sibling CSS Module (`<Name>.module.css`). Inline `style` only for data-driven values (bar widths, per-item colors).
 - Keep the `solidStart()` + `nitro()` (github-pages preset, prerender) setup in `vite.config.ts`.
 - Pages are prerendered: no `window`/`localStorage`/`matchMedia` during render; read them in `onMount`.
 

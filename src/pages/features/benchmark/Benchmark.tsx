@@ -29,7 +29,6 @@ const ROUTES: RouteRow[] = [
   { route: '/', name: 'Home', fcp: { react: 904, solid: 396, revamp: 452 }, jsKb: { react: 86.1, solid: 22.3, revamp: 23.3 }, scriptMs: { react: 63, solid: 35, revamp: 38 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 2.1, solid: 1.6, revamp: 1.8 } },
   { route: '/counter', name: 'Counter', fcp: { react: 888, solid: 392, revamp: 416 }, jsKb: { react: 86.1, solid: 21.9, revamp: 22.0 }, scriptMs: { react: 56, solid: 50, revamp: 41 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 2.0, solid: 1.5, revamp: 1.6 } },
   { route: '/workout-plan', name: 'Workout Plan', fcp: { react: 960, solid: 504, revamp: 480 }, jsKb: { react: 86.1, solid: 29.5, revamp: 29.7 }, scriptMs: { react: 70, solid: 44, revamp: 39 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 2.1, solid: 1.7, revamp: 1.8 } },
-  { route: '/lomba-sihir', name: 'Lomba Sihir', fcp: { react: 964, solid: 464, revamp: 472 }, jsKb: { react: 86.1, solid: 26.5, revamp: 26.7 }, scriptMs: { react: 76, solid: 31, revamp: 38 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 2.2, solid: 2.0, revamp: 2.0 } },
   { route: '/padel-level', name: 'Padel Level', fcp: { react: 2152, solid: 464, revamp: 484 }, jsKb: { react: 182.9, solid: 42.1, revamp: 43.2 }, scriptMs: { react: 627, solid: 46, revamp: 40 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 8.0, solid: 1.7, revamp: 1.8 } },
   { route: '/sea-kickoff-rosters', name: 'Valorant Rosters', fcp: { react: 1556, solid: 440, revamp: 448 }, jsKb: { react: 110.4, solid: 47.0, revamp: 48.0 }, scriptMs: { react: 224, solid: 66, revamp: 105 }, tbt: { react: 0, solid: 100, revamp: 122 }, heapMb: { react: 4.4, solid: 5.0, revamp: 5.1 } },
   { route: '/nope', name: '404 page', fcp: { react: 924, solid: 380, revamp: 420 }, jsKb: { react: 86.1, solid: 21.8, revamp: 22.0 }, scriptMs: { react: 85, solid: 43, revamp: 41 }, tbt: { react: 0, solid: 0, revamp: 0 }, heapMb: { react: 2.0, solid: 1.5, revamp: 1.6 } },
@@ -41,8 +40,6 @@ const INTERACTIONS: Interaction[] = [
   { id: 'counterClick', name: 'Counter: click', median: { react: 3.2, solid: 1.8, revamp: 2.0 }, p90: { react: 5.1, solid: 3.5, revamp: 2.7 } },
   { id: 'padelCheckbox', name: 'Padel: tick a box', median: { react: 80.1, solid: 4.1, revamp: 6.1 }, p90: { react: 100.8, solid: 8.0, revamp: 8.4 } },
   { id: 'padelStep', name: 'Padel: next step', median: { react: 115.2, solid: 19.1, revamp: 19.9 }, p90: { react: 135.6, solid: 27.1, revamp: 34.4 } },
-  { id: 'lombaPlayed', name: 'Lomba: mark played', median: { react: 8.2, solid: 5.5, revamp: 5.0 }, p90: { react: 16.7, solid: 8.0, revamp: 8.3 } },
-  { id: 'lombaExpand', name: 'Lomba: open lyrics', median: { react: 8.5, solid: 8.8, revamp: 5.7 }, p90: { react: 16.4, solid: 12.3, revamp: 12.4 } },
   { id: 'rosterSearch', name: 'Rosters: search', median: { react: 151.7, solid: 134.8, revamp: 126.3 }, p90: { react: 468.1, solid: 381.1, revamp: 269.0 } },
   { id: 'rosterChip', name: 'Rosters: filter chip', median: { react: 161.7, solid: 163.2, revamp: 159.0 }, p90: { react: 285.5, solid: 246.3, revamp: 210.9 } },
   { id: 'rosterSort', name: 'Rosters: sort', median: { react: 302.8, solid: 252.1, revamp: 245.6 }, p90: { react: 451.4, solid: 355.1, revamp: 321.3 } },
@@ -53,12 +50,12 @@ type ReadyRow = { name: string; ms: Triple }
 
 const READY: ReadyRow[] = [
   { name: 'Padel: start button usable', ms: { react: 1988, solid: 470, revamp: 475 } },
-  { name: 'Lomba: setlist shown', ms: { react: 897, solid: 471, revamp: 447 } },
   { name: 'Rosters: first player shown', ms: { react: 1354, solid: 851, revamp: 775 } },
 ]
 
 /**
  * Gzipped JS + CSS + HTML of the same seven pages in every build (the KYC deck, which is static HTML, excluded).
+ * Measured before the Lomba Sihir page was removed; its bytes are still in these totals.
  * The redesign's own new page (this one, 14.7 KB) is left out so the builds compare like for like.
  */
 const TOTAL_KB: Triple = { react: 214.3, solid: 106.8, revamp: 110.7 }
@@ -189,7 +186,7 @@ function Benchmark() {
   const routeGroups = (pick: (r: RouteRow) => Triple) => ROUTES.map((r) => ({ label: r.name, sub: r.route, values: pick(r) }))
 
   const tiles = [
-    { label: 'Total download, same 7 pages', unit: 'KB', from: TOTAL_KB.react, to: TOTAL_KB.revamp, digits: 0 },
+    { label: 'Total site download (measured incl. a since-removed page)', unit: 'KB', from: TOTAL_KB.react, to: TOTAL_KB.revamp, digits: 0 },
     { label: 'First paint, median page', unit: 'ms', from: medianOf((r) => r.fcp.react), to: medianOf((r) => r.fcp.revamp), digits: 0 },
     { label: 'JavaScript on the home page', unit: 'KB', from: ROUTES[0].jsKb.react, to: ROUTES[0].jsKb.revamp, digits: 0 },
     { label: 'Padel: tick a box', unit: 'ms', from: INTERACTIONS[1].median.react, to: INTERACTIONS[1].median.revamp, digits: 0 },

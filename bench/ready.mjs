@@ -6,7 +6,7 @@ const browser = await chromium.launch()
 const targets = process.argv.slice(2).map((a) => a.split('='))
 for (const [label, base] of targets.length ? targets : [['react', 'http://localhost:4173'], ['solid', 'http://localhost:4174']]) {
   const res = {}
-  for (const [name, route, sel] of [['rosterFirstRow', '/sea-kickoff-rosters', 'main ul li, tbody tr'], ['padelStartButton', '/padel-level', 'button:has-text("Start assessment")'], ['lombaList', '/lomba-sihir', 'ol li']]) {
+  for (const [name, route, sel] of [['rosterFirstRow', '/sea-kickoff-rosters', 'main ul li, tbody tr'], ['padelStartButton', '/padel-level', 'button:has-text("Start assessment")']]) {
     const xs = []
     for (let i = 0; i < 7; i++) {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' })
