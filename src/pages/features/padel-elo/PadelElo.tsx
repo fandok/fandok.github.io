@@ -220,9 +220,13 @@ function PadelElo() {
         <div class={styles.controls}>
           <label>
             Winner
-            <select value={winner()} onChange={(e) => setWinner(e.currentTarget.value as Team)}>
-              <option value="A">Pair A</option>
-              <option value="B">Pair B</option>
+            <select onChange={(e) => setWinner(e.currentTarget.value as Team)}>
+              <option value="A" selected={winner() === 'A'}>
+                Pair A
+              </option>
+              <option value="B" selected={winner() === 'B'}>
+                Pair B
+              </option>
             </select>
           </label>
           <label>
@@ -295,12 +299,15 @@ function PadelElo() {
                     </td>
                     <td>
                       <select
-                        value={row.gender}
-                        onChange={(e) => updatePlayer(i(), { gender: e.currentTarget.value as Gender })}
+                                                onChange={(e) => updatePlayer(i(), { gender: e.currentTarget.value as Gender })}
                         aria-label={`${row.name} gender`}
                       >
-                        <option value="M">M</option>
-                        <option value="F">F</option>
+                        <option value="M" selected={row.gender === 'M'}>
+                          M
+                        </option>
+                        <option value="F" selected={row.gender === 'F'}>
+                          F
+                        </option>
                       </select>
                     </td>
                     <td>{Math.round(row.expected * 100)}%</td>
