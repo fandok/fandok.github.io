@@ -45,12 +45,18 @@ function marginMultiplier(winnerGames: number, loserGames: number): number {
   return 1 + (MAX_MARGIN_BONUS * Math.max(0, winnerGames - loserGames)) / total
 }
 
+/** Pull E toward 50% by NEW_PAIR_SHRINK per new pair: the paper's σ² terms add up across both sides. */
+function shrinkForNewPairs(expected: number, newPairs: number): number {
+  return 0.5 + (expected - 0.5) * (1 - NEW_PAIR_SHRINK * newPairs)
+}
+
 type Settings = {
   genderOffset: number
   winner: Team
   winnerGames: number
   loserGames: number
   useMargin: boolean
+  newPairs: number
 }
 
 type PlayerResult = Player & { expected: number; delta: number }
@@ -65,7 +71,7 @@ function rateMatch(players: readonly Player[], settings: Settings): PlayerResult
 
   return players.map((p) => {
     const opponent: Team = p.team === 'A' ? 'B' : 'A'
-    const expected = expectedScore(effective(p), teamAverage(opponent))
+    const expected = shrinkForNewPairs(expectedScore(effective(p), teamAverage(opponent)), settings.newPairs)
     const actual = p.team === settings.winner ? 1 : 0
     return {
       ...p,
@@ -112,6 +118,7 @@ function PadelElo() {
   const [winnerGames, setWinnerGames] = createSignal(6)
   const [loserGames, setLoserGames] = createSignal(3)
   const [useMargin, setUseMargin] = createSignal(false)
+  const [newPair, setNewPair] = createSignal<Record<Team, boolean>>({ A: false, B: false })
 
   const settingsWith = (offset: number): Settings => ({
     genderOffset: offset,
@@ -119,6 +126,7 @@ function PadelElo() {
     winnerGames: winnerGames(),
     loserGames: loserGames(),
     useMargin: useMargin(),
+    newPairs: Number(newPair().A) + Number(newPair().B),
   })
   const withGender = createMemo(() => rateMatch(players(), settingsWith(genderOffset())))
   const withoutGender = createMemo(() => rateMatch(players(), settingsWith(0)))
@@ -275,6 +283,18 @@ function PadelElo() {
             <input type="checkbox" checked={useMargin()} onChange={(e) => setUseMargin(e.currentTarget.checked)} />
             Use game margin
           </label>
+          <For each={['A', 'B'] as const}>
+            {(team) => (
+              <label class={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={newPair()[team]}
+                  onChange={(e) => setNewPair((current) => ({ ...current, [team]: e.currentTarget.checked }))}
+                />
+                Pair {team} new together
+              </label>
+            )}
+          </For>
         </div>
 
         <div class={styles.tableWrap}>
@@ -342,7 +362,7 @@ function PadelElo() {
         <p class={styles.note}>
           Default setup: a mixed pair beats a women's pair, everyone rated 1200. With G the man gains less than his
           partner, and the losers drop less than in plain Elo, because the mixed pair was the favourite. Set the winner
-          to Pair B to see the upset reward.
+          to Pair B to see the upset reward. Tick “new together” to apply the new-pair shrink from section 7.
         </p>
       </section>
 
@@ -402,13 +422,16 @@ function PadelElo() {
         <p>
           Here b is the win-chance curve, Δ the rating gap, and σ² how much a side's strength varies from match to
           match. For the favourite this term is negative, so the more a pair varies, the less sure the win. A simple
-          stand-in for padel: for a pair's first {NEW_PAIR_MATCHES} matches together, shrink each player's expected
-          score toward 50%:
+          stand-in for padel: for each pair still in its first {NEW_PAIR_MATCHES} matches together, shrink every
+          player's expected score in the match toward 50%. Like the σ² terms, the shrink adds up when both pairs are
+          new:
         </p>
-        <pre class={styles.formula}>{`E_new_pair = 0.5 + (E − 0.5) × ${1 - NEW_PAIR_SHRINK}`}</pre>
+        <pre
+          class={styles.formula}
+        >{`E_shrunk = 0.5 + (E − 0.5) × (1 − ${NEW_PAIR_SHRINK} × new_pairs)      new_pairs = 0, 1 or 2`}</pre>
         <p>
-          A strong player with an unfamiliar partner then loses less on an upset, and gains a little more on a win. The{' '}
-          {NEW_PAIR_SHRINK} shrink is a starting guess; like G, tune it on the trial log, or leave it off.
+          The favourite then loses less on an upset and gains a little more on a win; the underdog gains less on an
+          upset. The {NEW_PAIR_SHRINK} per pair is a starting guess; like G, tune it on the trial log, or leave it off.
         </p>
       </section>
 
