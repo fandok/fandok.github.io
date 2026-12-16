@@ -34,6 +34,7 @@ export default defineConfig({
           '/padel-elo',
           '/sea-kickoff-rosters',
           '/benchmark',
+          '/doom3-swift',
           '/404.html',
         ],
       },
