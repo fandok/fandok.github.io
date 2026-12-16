@@ -77,7 +77,7 @@ const phases: Phase[] = [
     tasks: [
       'Port the collision model (cm): traces and contents tests against brushes and models.',
       'Port the physics classes (rigid body, actor, articulated figure).',
-      'Play sound through AVAudioEngine, with spatialisation and sound shaders.',
+      'Play sound through AVAudioEngine, with spatialization and sound shaders.',
       'Port the GUI system so menus and in-world screens render and react to input.',
     ],
     doneWhen: 'Physics state after a fixed number of ticks matches the golden JSON, and the main menu works.',
@@ -90,7 +90,7 @@ const phases: Phase[] = [
       'Port the game module: entities, AI, weapons, player and triggers, one class family at a time.',
       'Run the game logic at the fixed 60 Hz tick, as the original does.',
     ],
-    doneWhen: 'The first level plays from start to end, and recorded demos give the same state as the C++ build.',
+    doneWhen: 'The first level plays from start to end, and replaying recorded player input at the fixed tick gives the same entity state as the C++ build.',
   },
 ]
 
@@ -104,7 +104,7 @@ const performanceRules = [
 const risks: Risk[] = [
   {
     name: 'Size',
-    detail: 'The source is about 300k lines of C++. The game module and script VM are the largest part and come last.',
+    detail: 'The engine is large. The game module and script VM are the largest part and come last.',
   },
   {
     name: 'Exact behavior',
@@ -116,7 +116,7 @@ const risks: Risk[] = [
       'The original ARB programs are assembly-like. Each one must be rewritten in Metal Shading Language and checked visually.',
   },
   {
-    name: 'Licence',
+    name: 'License',
     detail: 'Any port is a derivative work: it must stay GPL-3.0 with id’s additional terms.',
   },
 ]
