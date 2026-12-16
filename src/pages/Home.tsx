@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/doom3-swift',
+    title: 'Doom 3 in Swift',
+    description: 'A plan to rewrite the Doom 3 GPL engine in Swift and Metal for Apple Silicon Macs.',
+    emoji: '🔧',
+    tags: ['Plan', 'Swift', 'Metal'],
+    isNew: true,
+  },
+  {
     path: '/padel-level',
     title: 'Padel Level Check',
     description: 'Self-assess your padel level (1.0–5.5) and share the result.',

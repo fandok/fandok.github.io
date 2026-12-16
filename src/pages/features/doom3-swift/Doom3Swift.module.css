@@ -1,0 +1,158 @@
+.page {
+  width: 100%;
+  max-width: 760px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 56px 24px 72px;
+  box-sizing: border-box;
+  text-align: left;
+
+  @media (max-width: 720px) {
+    padding: 32px 16px 56px;
+  }
+}
+
+.header {
+  text-align: center;
+  max-width: 600px;
+  margin: 0 auto 32px;
+}
+
+.kicker {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.title {
+  margin: 8px 0 12px;
+  font-size: 44px;
+  line-height: 1.1;
+  letter-spacing: -1.2px;
+
+  @media (max-width: 720px) {
+    font-size: 32px;
+    letter-spacing: -0.8px;
+  }
+}
+
+.lead {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.section {
+  margin-top: 40px;
+  font-size: 16px;
+  line-height: 1.6;
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    color: var(--text-h);
+  }
+
+  strong {
+    color: var(--text-h);
+  }
+
+  > p + p {
+    margin-top: 12px;
+  }
+
+  code {
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--code-bg);
+  }
+}
+
+.list {
+  padding-left: 22px;
+
+  li + li {
+    margin-top: 6px;
+  }
+}
+
+.phases {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 4px;
+    font-size: 18px;
+    color: var(--text-h);
+  }
+
+  .list {
+    margin: 8px 0;
+  }
+}
+
+.phaseNumber {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.goal {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.doneWhen {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 15px;
+}
+
+.risks {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+
+  dt {
+    font-weight: 600;
+    color: var(--text-h);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+    gap: 2px;
+
+    dd {
+      margin-bottom: 10px;
+    }
+  }
+}
