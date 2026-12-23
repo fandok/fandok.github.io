@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/marvel-ultimate-alliance',
+    title: 'Marvel: Ultimate Alliance on PC',
+    description: 'Install the 2006 PC version on Windows 10/11, add the OCP 2.4 mod and set up a gamepad.',
+    emoji: '🎮',
+    tags: ['Guide', 'Windows', 'Gamepad'],
+    isNew: true,
+  },
+  {
     path: '/doom3-swift',
     title: 'Doom 3 in Swift',
     description: 'A plan to rewrite the Doom 3 GPL engine in Swift and Metal for Apple Silicon Macs.',

@@ -35,6 +35,7 @@ export default defineConfig({
           '/sea-kickoff-rosters',
           '/benchmark',
           '/doom3-swift',
+          '/marvel-ultimate-alliance',
           '/404.html',
         ],
       },
