@@ -95,6 +95,10 @@
   border-radius: 8px;
   background: var(--surface-2);
   font-size: 15px;
+
+  code {
+    background: var(--bg);
+  }
 }
 
 .table {
