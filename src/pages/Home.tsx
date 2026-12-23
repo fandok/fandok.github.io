@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/conan-watch-order',
+    title: 'Detective Conan Watch Order',
+    description: 'Every episode, movie and special in order, with what Netflix Indonesia has and what it doesn’t.',
+    emoji: '🔎',
+    tags: ['Guide', 'Netflix ID', 'Filters'],
+    isNew: true,
+  },
+  {
     path: '/marvel-ultimate-alliance',
     title: 'Marvel: Ultimate Alliance on PC',
     description: 'Install the 2006 PC version on Windows 10/11, add the OCP 2.4 mod and set up a gamepad.',
