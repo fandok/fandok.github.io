@@ -32,6 +32,7 @@ export default defineConfig({
           '/workout-plan',
           '/padel-level',
           '/padel-elo',
+          '/padel-americano',
           '/sea-kickoff-rosters',
           '/benchmark',
           '/doom3-swift',

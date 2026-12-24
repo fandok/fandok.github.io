@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/padel-americano',
+    title: 'Padel Americano Organizer',
+    description: 'Rotating partners, score entry and a live leaderboard for 4 to 24 players.',
+    emoji: '🏆',
+    tags: ['Tool', 'Schedule', 'Leaderboard'],
+    isNew: true,
+  },
+  {
     path: '/conan-watch-order',
     title: 'Detective Conan Watch Order',
     description: 'Every episode, movie and special in order, with what Netflix Indonesia has and a tracker for what you’ve watched.',
