@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { Title } from '@solidjs/meta'
 import styles from './ConanWatchOrder.module.css'
 
@@ -338,21 +338,201 @@ const entries: Entry[] = [
   ep(1214, Infinity),
 ]
 
-const steps = entries.map((entry, i) => ({ entry, step: i + 1 }))
+type Step = { entry: Entry; step: number }
+
+const steps: Step[] = entries.map((entry, i) => ({ entry, step: i + 1 }))
+const isOngoing = (entry: Entry) => entry.range?.to === Infinity
+// The open-ended last step can never be finished, so it doesn't count towards the total.
+const finishableSteps = steps.filter(({ entry }) => !isOngoing(entry))
 const statusCount = (s: Status) => entries.filter((e) => e.status === s).length
 const movieCount = (s: Status) => entries.filter((e) => e.kind === 'Movies' && e.status === s).length
 
+// ─── Progress ───────────────────────────────────────────────────────────────
+
+const PROGRESS_KEY = 'conan-watch-order:v1:progress'
+/** Keeps a typo or a damaged save from creating a huge episode list. */
+const MAX_EPISODE = 3000
+
+/**
+ * Episodes are stored by number and everything else by title, not by step,
+ * so saved progress survives changes to the order or to how episodes are grouped.
+ * Renaming an extra, or regrouping one with a range in its title, loses its tick.
+ */
+type Progress = { episodes: ReadonlySet<number>; extras: ReadonlySet<string> }
+
+const NO_PROGRESS: Progress = { episodes: new Set(), extras: new Set() }
+
+const isEpisode = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_EPISODE
+
+function parseProgress(raw: string | null): Progress {
+  try {
+    const saved = JSON.parse(raw ?? '{}')
+    return {
+      episodes: new Set(Array.isArray(saved?.episodes) ? saved.episodes.filter(isEpisode) : []),
+      extras: new Set(Array.isArray(saved?.extras) ? saved.extras.filter((t: unknown) => typeof t === 'string') : []),
+    }
+  } catch {
+    return NO_PROGRESS
+  }
+}
+
+const serializeProgress = (p: Progress) => JSON.stringify({ episodes: [...p.episodes], extras: [...p.extras] })
+
+function firstUnwatched(range: Range, watched: ReadonlySet<number>): number | undefined {
+  for (let n = range.from; n <= range.to; n++) if (!watched.has(n)) return n
+  return undefined
+}
+
+function watchedIn(range: Range, watched: ReadonlySet<number>): number {
+  let count = 0
+  for (const n of watched) if (n >= range.from && n <= range.to) count++
+  return count
+}
+
+const isDone = (entry: Entry, p: Progress) =>
+  entry.range ? firstUnwatched(entry.range, p.episodes) === undefined : p.extras.has(entry.title)
+
+/** Marks a whole step as watched or not watched. */
+function withStep(p: Progress, entry: Entry, watched: boolean): Progress {
+  const { range, title } = entry
+  if (range) {
+    const episodes = new Set([...p.episodes].filter((n) => n < range.from || n > range.to))
+    if (watched) for (let n = range.from; n <= range.to; n++) episodes.add(n)
+    return { ...p, episodes }
+  }
+  const extras = new Set(p.extras)
+  if (watched) extras.add(title)
+  else extras.delete(title)
+  return { ...p, extras }
+}
+
+/**
+ * Moves progress to `episode` in guide order: later episodes become unwatched, so a wrong number can be corrected.
+ * Movies and extras are only ever added, and only if asked.
+ */
+function withEverythingUpTo(p: Progress, episode: number, includeExtras: boolean): Progress {
+  const episodes = new Set<number>()
+  const extras = new Set(p.extras)
+  for (const { range, title } of entries) {
+    if (!range) {
+      if (includeExtras) extras.add(title)
+      continue
+    }
+    const isLast = episode >= range.from && episode <= range.to
+    for (let n = range.from; n <= (isLast ? episode : range.to); n++) episodes.add(n)
+    if (isLast) break
+  }
+  return { episodes, extras }
+}
+
 function ConanWatchOrder() {
+  const [progress, setProgress] = createSignal<Progress>(NO_PROGRESS)
+  const [previous, setPrevious] = createSignal<Progress>()
+  const [ready, setReady] = createSignal(false)
+  const [saveFailed, setSaveFailed] = createSignal(false)
+  const [hideWatched, setHideWatched] = createSignal(false)
   const [status, setStatus] = createSignal<Status>()
   const [kind, setKind] = createSignal<Kind>()
 
-  const visible = createMemo(() =>
-    steps.filter(({ entry }) => (!status() || entry.status === status()) && (!kind() || entry.kind === kind())),
+  onMount(() => {
+    try {
+      setProgress(parseProgress(localStorage.getItem(PROGRESS_KEY)))
+    } catch {
+      setSaveFailed(true)
+    }
+    setReady(true)
+
+    // Follow changes made in another tab, so this one doesn't overwrite them later.
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== PROGRESS_KEY && e.key !== null) return
+      setProgress(parseProgress(e.key === null ? null : e.newValue))
+      setPrevious(undefined)
+    }
+    window.addEventListener('storage', onStorage)
+    onCleanup(() => window.removeEventListener('storage', onStorage))
+  })
+
+  const save = (next: Progress) => {
+    setProgress(next)
+    try {
+      localStorage.setItem(PROGRESS_KEY, serializeProgress(next))
+      setSaveFailed(false)
+    } catch {
+      setSaveFailed(true)
+    }
+  }
+  const change = (next: Progress) => {
+    setPrevious(progress())
+    save(next)
+  }
+  const undo = () => {
+    const before = previous()
+    if (!before) return
+    setPrevious(undefined)
+    save(before)
+  }
+
+  const doneSteps = createMemo(
+    () => new Set(steps.filter(({ entry }) => isDone(entry, progress())).map(({ step }) => step)),
   )
-  const filtered = () => status() !== undefined || kind() !== undefined
+  const hasProgress = () => progress().episodes.size > 0 || progress().extras.size > 0
+  const percent = () => (doneSteps().size / finishableSteps.length) * 100
+
+  // The ongoing last step always has an unwatched episode, so there is always something next.
+  const next = createMemo(() => {
+    const current = steps.find(({ step }) => !doneSteps().has(step)) ?? steps[steps.length - 1]
+    const { entry } = current
+    const episode = entry.range && firstUnwatched(entry.range, progress().episodes)
+    if (episode === undefined) return { ...current, episode, title: entry.title, detail: entry.subtitle, status: entry.status }
+    return {
+      ...current,
+      episode,
+      title: `Episode ${episode}`,
+      detail: entry.range!.from === entry.range!.to ? undefined : `From ${entry.title.toLowerCase()}`,
+      // A partly listed step still has a definite answer for a single episode.
+      status: ep(episode).status,
+    }
+  })
+  const watchNext = () => {
+    const { entry, episode } = next()
+    const p = progress()
+    change(episode === undefined ? withStep(p, entry, true) : { ...p, episodes: new Set(p.episodes).add(episode) })
+  }
+
+  const catchUp = (e: SubmitEvent & { currentTarget: HTMLFormElement }) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const episode = Number(form.get('episode'))
+    if (!isEpisode(episode)) return
+    change(withEverythingUpTo(progress(), episode, form.has('extras')))
+    e.currentTarget.reset()
+  }
+
+  const visible = createMemo(() =>
+    steps.filter(
+      ({ entry, step }) =>
+        (!status() || entry.status === status()) &&
+        (!kind() || entry.kind === kind()) &&
+        !(hideWatched() && doneSteps().has(step)),
+    ),
+  )
+  const filtered = () => status() !== undefined || kind() !== undefined || hideWatched()
   const reset = () => {
     setStatus(undefined)
     setKind(undefined)
+    setHideWatched(false)
+  }
+  const tick = (entry: Entry, step: number, watched: boolean) => {
+    const rows = visible()
+    const after = rows[rows.findIndex((row) => row.step === step) + 1]
+    change(withStep(progress(), entry, watched))
+    // With watched steps hidden, the ticked row is gone: keep keyboard users where they were.
+    if (hideWatched() && watched && after) document.getElementById(`watched-${after.step}`)?.focus({ preventScroll: true })
+  }
+  const showNextInList = () => {
+    // The step may be filtered out; Solid updates the list before the scroll below.
+    if (!visible().some(({ step }) => step === next().step)) reset()
+    document.getElementById(`step-${next().step}`)?.scrollIntoView({ block: 'center' })
   }
 
   return (
@@ -367,6 +547,85 @@ function ConanWatchOrder() {
           <a href={GUIDE_URL}>dcrewatch</a> (updated 29 April 2026).
         </p>
       </header>
+
+      <section class={styles.progress} aria-label="Your progress">
+        <div class={styles.next}>
+          <div class={styles.nextBody} aria-live="polite">
+            <p class={styles.label}>Next up</p>
+            <h2 class={styles.nextTitle}>{next().title}</h2>
+            <Show when={next().detail}>
+              <p>{next().detail}</p>
+            </Show>
+            <span class={`${styles.badge} ${styles[next().status]}`}>
+              {next().status === 'no' ? 'Not listed on Netflix' : next().status === 'on' ? 'On Netflix' : 'Reported on Netflix'}
+            </span>
+          </div>
+          <div class={styles.nextActions}>
+            <button type="button" class={styles.primary} disabled={!ready()} onClick={watchNext}>
+              Mark as watched
+            </button>
+            <button type="button" class={styles.linkButton} onClick={showNextInList}>
+              Show in list
+            </button>
+          </div>
+        </div>
+
+        <div
+          class={styles.bar}
+          role="progressbar"
+          aria-label="Steps finished"
+          aria-valuemin={0}
+          aria-valuemax={finishableSteps.length}
+          aria-valuenow={doneSteps().size}
+        >
+          <div class={styles.barFill} style={{ width: `${percent()}%` }} />
+        </div>
+        <p class={styles.summary}>
+          <span>
+            {doneSteps().size} of {finishableSteps.length} steps finished · {progress().episodes.size}{' '}
+            {progress().episodes.size === 1 ? 'episode' : 'episodes'} watched
+          </span>
+          <Show when={previous()}>
+            <button type="button" class={styles.linkButton} onClick={undo}>
+              Undo
+            </button>
+          </Show>
+          <Show when={hasProgress()}>
+            <button type="button" class={styles.linkButton} onClick={() => change(NO_PROGRESS)}>
+              Clear progress
+            </button>
+          </Show>
+        </p>
+
+        <details class={styles.catchUp}>
+          <summary>Already started?</summary>
+          <form onSubmit={catchUp}>
+            <label>
+              I’ve watched up to episode{' '}
+              <input
+                class={styles.episodeInput}
+                type="number"
+                name="episode"
+                inputmode="numeric"
+                min={1}
+                max={MAX_EPISODE}
+                required
+              />
+            </label>
+            <label class={styles.checkLabel}>
+              <input type="checkbox" name="extras" checked /> Also mark the movies and extras before it
+            </label>
+            <button type="submit" class={styles.primary} disabled={!ready()}>
+              Update progress
+            </button>
+          </form>
+        </details>
+        <p class={styles.note} role="status">
+          {saveFailed()
+            ? 'This browser is blocking storage, so your progress will be lost when you close the page.'
+            : 'Progress is saved in this browser only.'}
+        </p>
+      </section>
 
       <section class={styles.overview} aria-label="Netflix Indonesia summary">
         <h2>On Netflix Indonesia</h2>
@@ -422,10 +681,14 @@ function ConanWatchOrder() {
             )}
           </For>
         </div>
+        <label class={styles.checkLabel}>
+          <input type="checkbox" checked={hideWatched()} onChange={(e) => setHideWatched(e.currentTarget.checked)} />
+          Hide watched
+        </label>
         <p class={styles.summary} aria-live="polite">
           Showing {visible().length} of {entries.length} steps
           <Show when={filtered()}>
-            <button type="button" class={styles.reset} onClick={reset}>
+            <button type="button" class={styles.linkButton} onClick={reset}>
               Clear filters
             </button>
           </Show>
@@ -436,14 +699,34 @@ function ConanWatchOrder() {
         <ol class={styles.list}>
           <For each={visible()}>
             {({ entry, step }) => (
-              <li class={styles.row} value={step}>
+              <li class={styles.row} id={`step-${step}`} value={step} data-done={doneSteps().has(step) ? '' : undefined}>
+                <Show when={!isOngoing(entry)} fallback={<span />}>
+                  <input
+                    type="checkbox"
+                    id={`watched-${step}`}
+                    class={styles.check}
+                    disabled={!ready()}
+                    checked={doneSteps().has(step)}
+                    onChange={(e) => tick(entry, step, e.currentTarget.checked)}
+                  />
+                </Show>
                 <span class={styles.step} aria-hidden="true">
                   {step}
                 </span>
                 <div class={styles.body}>
                   <p class={styles.entryTitle} data-kind={entry.kind}>
-                    {entry.title}
+                    <Show when={!isOngoing(entry)} fallback={entry.title}>
+                      <label for={`watched-${step}`}>{entry.title}</label>
+                    </Show>
                   </p>
+                  <Show when={entry.range && !doneSteps().has(step) && watchedIn(entry.range, progress().episodes)}>
+                    {(count) => (
+                      <p class={styles.partial}>
+                        {count()}
+                        {isOngoing(entry) ? '' : ` of ${entry.range!.to - entry.range!.from + 1}`} watched
+                      </p>
+                    )}
+                  </Show>
                   <Show when={entry.subtitle}>
                     <p>{entry.subtitle}</p>
                   </Show>

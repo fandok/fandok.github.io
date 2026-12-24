@@ -17,9 +17,9 @@ const features: Feature[] = [
   {
     path: '/conan-watch-order',
     title: 'Detective Conan Watch Order',
-    description: 'Every episode, movie and special in order, with what Netflix Indonesia has and what it doesn’t.',
+    description: 'Every episode, movie and special in order, with what Netflix Indonesia has and a tracker for what you’ve watched.',
     emoji: '🔎',
-    tags: ['Guide', 'Netflix ID', 'Filters'],
+    tags: ['Guide', 'Netflix ID', 'Progress'],
     isNew: true,
   },
   {
@@ -36,7 +36,6 @@ const features: Feature[] = [
     description: 'A plan to rewrite the Doom 3 GPL engine in Swift and Metal for Apple Silicon Macs.',
     emoji: '🔧',
     tags: ['Plan', 'Swift', 'Metal'],
-    isNew: true,
   },
   {
     path: '/padel-level',
@@ -51,7 +50,6 @@ const features: Feature[] = [
     description: 'An Elo rating for padel doubles, with mixed pairs and a gender offset.',
     emoji: '📈',
     tags: ['Interactive', 'Rating'],
-    isNew: true,
   },
   {
     path: '/sea-kickoff-rosters',
@@ -81,7 +79,6 @@ const features: Feature[] = [
     description: 'How the React → SolidStart migration and this redesign changed load time and size.',
     emoji: '⚡',
     tags: ['Charts'],
-    isNew: true,
   },
   {
     path: '/counter',
@@ -101,7 +98,7 @@ function Home() {
           fandok's <span class={styles.gradient}>lab</span>
         </h1>
         <p class={styles.lead}>
-          A collection of mini features and experiments: small tools for padel, concerts, esports and training.
+          A collection of mini features and experiments: small tools and guides for padel, esports, games, anime and training.
         </p>
         <p class={styles.meta}>
           {features.length} experiments · fully prerendered, works without waiting for JavaScript
