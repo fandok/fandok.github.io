@@ -57,6 +57,119 @@
   margin: 0 auto;
 }
 
+.progress {
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: grid;
+  gap: 12px;
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.nextBody {
+  min-width: 0;
+}
+
+.nextTitle {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.nextBody .badge {
+  margin-top: 6px;
+}
+
+.nextActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.primary {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--text-h);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+
+.primary:disabled {
+  cursor: default;
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.catchUp {
+  font-size: 14px;
+}
+
+.catchUp summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.catchUp form {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* 16px keeps iOS from zooming in on focus. */
+.episodeInput {
+  font: inherit;
+  font-size: 16px;
+  width: 6em;
+  padding: 6px 8px;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.checkLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkLabel input,
+.check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 .overview {
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -151,12 +264,14 @@
 .summary {
   font-size: 13px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
 
-.reset {
+.linkButton {
   font: inherit;
+  font-size: 13px;
   color: var(--accent);
   background: none;
   border: none;
@@ -193,7 +308,7 @@
 
 .row {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 18px 32px 1fr auto;
   gap: 12px;
   align-items: start;
   padding: 10px 0;
@@ -220,6 +335,18 @@
   font-weight: 600;
 }
 
+.entryTitle label {
+  cursor: pointer;
+}
+
+.row[data-done] .entryTitle {
+  color: var(--text);
+}
+
+.partial {
+  color: var(--accent);
+}
+
 .note {
   font-size: 13px;
 }
@@ -243,7 +370,7 @@
   }
 
   .row {
-    grid-template-columns: 26px 1fr auto;
+    grid-template-columns: 18px 24px 1fr auto;
     gap: 10px;
   }
 }
