@@ -76,7 +76,8 @@
 
   > p + p,
   > .list + p,
-  > p + .list {
+  > p + .list,
+  > .table + p {
     margin-top: 12px;
   }
 }
