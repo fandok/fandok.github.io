@@ -398,6 +398,11 @@ function Play(props: { tournament: Tournament; onChange: (next: Tournament) => v
     setSelected(rounds().length - 1)
   }
 
+  const removeLastRound = () => {
+    props.onChange({ ...props.tournament, rounds: rounds().slice(0, -1) })
+    setSelected(rounds().length - 1)
+  }
+
   const share = async () => {
     const lines = table().map((s) => `${s.rank}. ${s.name}: ${s.points} (${s.won}W ${s.drawn}D ${s.lost}L)`)
     const heading = finished() ? 'Americano final result' : `Americano after ${plural(doneCount(), 'round')}`
@@ -466,11 +471,26 @@ function Play(props: { tournament: Tournament; onChange: (next: Tournament) => v
           <Show
             when={!isLast()}
             fallback={
-              <Show when={rounds().length < MAX_ROUNDS}>
-                <button type="button" class={styles.secondary} onClick={addRound}>
-                  Add a round
-                </button>
-              </Show>
+              <>
+                {/* Only when all is played: it takes the place of "Next round", where a double tap would hit it. */}
+                <Show when={finished() && rounds().length < MAX_ROUNDS}>
+                  <button type="button" class={styles.secondary} onClick={addRound}>
+                    Add a round
+                  </button>
+                </Show>
+                <Show when={rounds().length > 1 && round().matches.every((m) => m.score === null)}>
+                  <button
+                    type="button"
+                    class={styles.danger}
+                    onClick={(e) => {
+                      // The second tap of a double tap on "Next round" lands here too.
+                      if (e.detail < 2) removeLastRound()
+                    }}
+                  >
+                    Remove this round
+                  </button>
+                </Show>
+              </>
             }
           >
             <button
