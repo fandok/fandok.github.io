@@ -1,5 +1,70 @@
+import { For, Show } from 'solid-js'
 import { Title } from '@solidjs/meta'
 import styles from './MarvelUltimateAlliance.module.css'
+
+/** `ocp` members are missing from the original PC game and come with the Official Characters Pack. */
+type Team = { name: string; base?: string; ocp?: string }
+
+const SUPER_TEAMS: Team[] = [
+  { name: 'Fantastic Four', base: 'Mr. Fantastic, Invisible Woman, Human Torch, Thing' },
+  { name: 'New Fantastic Four', base: 'Spider-Man, Ghost Rider, Wolverine, Luke Cage', ocp: 'Hulk' },
+  { name: 'Avengers', base: 'Captain America, Thor, Iron Man, Spider-Woman, Ms. Marvel', ocp: 'Hawkeye' },
+  { name: 'Classic Avengers', base: 'Captain America, Thor, Iron Man, Black Panther', ocp: 'Hulk' },
+  { name: 'New Avengers', base: 'Captain America, Luke Cage, Wolverine, Spider-Man, Spider-Woman' },
+  { name: 'X-Men', base: 'Wolverine, Storm, Iceman', ocp: 'Colossus, Cyclops, Nightcrawler, Magneto, Sabretooth' },
+  { name: 'Defenders', base: 'Dr. Strange, Silver Surfer, Iceman, Luke Cage', ocp: 'Hulk' },
+  { name: 'Marvel Knights', base: 'Black Panther, Daredevil, Dr. Strange, Luke Cage, Spider-Man', ocp: 'Moon Knight' },
+  { name: 'Agents of S.H.I.E.L.D.', base: 'Captain America, Nick Fury, Spider-Woman, Wolverine' },
+  { name: 'Rogues Gallery', ocp: 'Venom, Dr. Doom, Magneto, Sabretooth' },
+]
+
+const THEMED_TEAMS: Team[] = [
+  { name: 'Agile Warriors', base: 'Spider-Man, Spider-Woman, Elektra, Deadpool', ocp: 'Nightcrawler' },
+  { name: 'Air Force', base: 'Human Torch, Ms. Marvel, Storm, Thor' },
+  { name: 'Assassins', base: 'Blade, Deadpool, Elektra, Wolverine' },
+  { name: 'Bad to the Bone', base: 'Blade, Ghost Rider, Luke Cage, Wolverine', ocp: 'Hulk, Sabretooth' },
+  { name: 'Bruisers', base: 'Captain America, Thing, Luke Cage, Ms. Marvel', ocp: 'Colossus' },
+  { name: 'Dark Past', base: 'Blade, Elektra, Ghost Rider, Spider-Woman' },
+  { name: 'Double Date', base: 'Black Panther, Storm, Mr. Fantastic, Invisible Woman' },
+  { name: 'Femme Fatale', base: 'Ms. Marvel, Storm, Invisible Woman, Elektra, Spider-Woman' },
+  { name: 'Martial Artists', base: 'Black Panther, Captain America, Daredevil, Nick Fury', ocp: 'Moon Knight, Nightcrawler' },
+  { name: 'Marvel Royalty', base: 'Black Panther, Dr. Strange, Storm, Thor', ocp: 'Dr. Doom' },
+  { name: 'Natural Forces', base: 'Thor, Storm, Human Torch, Iceman' },
+  { name: 'Natural Leaders', base: 'Captain America, Mr. Fantastic, Nick Fury, Storm, Dr. Strange', ocp: 'Cyclops, Magneto, Dr. Doom' },
+  { name: 'Power Platoon', base: 'Silver Surfer, Iron Man, Ms. Marvel, Thor' },
+  { name: 'Scorchers', base: 'Ghost Rider, Human Torch, Storm, Thor' },
+  { name: 'Supernaturals', base: 'Blade, Dr. Strange, Ghost Rider, Thor' },
+  { name: 'Weapons Specialists', base: 'Blade, Captain America, Deadpool, Elektra, Nick Fury', ocp: 'Hawkeye, Nightcrawler' },
+]
+
+function TeamTable(props: { teams: Team[] }) {
+  return (
+    <table class={styles.table}>
+      <thead>
+        <tr>
+          <th scope="col">Team</th>
+          <th scope="col">Pick any 4 from</th>
+        </tr>
+      </thead>
+      <tbody>
+        <For each={props.teams}>
+          {(team) => (
+            <tr>
+              <td>{team.name}</td>
+              <td>
+                {team.base}
+                <Show when={team.base && team.ocp}>, </Show>
+                <Show when={team.ocp}>
+                  <strong>{team.ocp}</strong>
+                </Show>
+              </td>
+            </tr>
+          )}
+        </For>
+      </tbody>
+    </table>
+  )
+}
 
 function MarvelUltimateAlliance() {
   return (
@@ -243,7 +308,56 @@ function MarvelUltimateAlliance() {
       </section>
 
       <section class={styles.section}>
-        <h2>Section 5: Quick Troubleshooting Table</h2>
+        <h2>Section 5: Team Bonuses</h2>
+        <p>
+          Put four matching characters together and the game names the team and gives it a bonus. For example, Mr.
+          Fantastic, Invisible Woman, Human Torch and Thing become the Fantastic Four, with +20 health per KO.
+        </p>
+        <p>
+          Characters in <strong>bold</strong> aren't in the original PC game and come with OCP 2.4. Its starting roster
+          adds only Hulk, Hawkeye, Moon Knight and Captain Marvel; swap in the others with a tool such as
+          OpenHeroSelect.
+        </p>
+        <p class={styles.note}>
+          <strong>Not confirmed in OCP:</strong> the bold names come from a guide to the Xbox 360 character packs, not
+          from OCP's own team file. If your game shows a different team name, trust the game.
+        </p>
+        <h3>Super Teams</h3>
+        <TeamTable teams={SUPER_TEAMS} />
+        <p>One guide says Hawkeye only counts as an Avenger with Captain America, Thor and Iron Man.</p>
+        <h3>Themed Teams</h3>
+        <TeamTable teams={THEMED_TEAMS} />
+        <h3>Costume Teams</h3>
+        <p>These need specific outfits.</p>
+        <ul class={styles.list}>
+          <li>
+            Alternate Identities: Iron Man (War Machine), Ghost Rider (Western), Spider-Woman (Secret Wars), Ms. Marvel
+            (Ventura), Thor (Beta Ray Bill).
+          </li>
+          <li>
+            Flashback: the classic looks of Iceman, Captain America (WW2), Daredevil, Ghost Rider, Iron Man, Ms. Marvel
+            and Wolverine.
+          </li>
+        </ul>
+        <p>
+          Sources: AbsolutCheats for{' '}
+          <a href="https://www.absolutcheats.com/pc/marvel-ultimate-alliance-cheats" target="_blank" rel="noopener noreferrer">
+            PC
+          </a>{' '}
+          and{' '}
+          <a href="https://www.absolutcheats.com/xbox360/marvel-ultimate-alliance-cheats" target="_blank" rel="noopener noreferrer">
+            Xbox 360
+          </a>
+          . For more teams, see the separate{' '}
+          <a href="https://marvelmods.com/forum/index.php?topic=11156.0" target="_blank" rel="noopener noreferrer">
+            Improved Teams mod
+          </a>
+          .
+        </p>
+      </section>
+
+      <section class={styles.section}>
+        <h2>Section 6: Quick Troubleshooting Table</h2>
         <table class={styles.table}>
           <thead>
             <tr>
@@ -296,7 +410,7 @@ function MarvelUltimateAlliance() {
       </section>
 
       <section class={styles.section}>
-        <h2>Section 6: Helpful Video Guides</h2>
+        <h2>Section 7: Helpful Video Guides</h2>
         <ul class={styles.list}>
           <li>
             <a href="https://www.youtube.com/watch?v=g5wwzK-T5yo" target="_blank" rel="noopener noreferrer">
