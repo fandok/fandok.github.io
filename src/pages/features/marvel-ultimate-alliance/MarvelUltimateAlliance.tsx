@@ -1,16 +1,5 @@
-import { For } from 'solid-js'
 import { Title } from '@solidjs/meta'
 import styles from './MarvelUltimateAlliance.module.css'
-
-// Suggested XInput Plus layout for the Rexus Asta GX150.
-const XINPUT_PLUS_MAPPING = [
-  ['Right stick X / Y', 'Z Axis / Z Rotation'],
-  ['X, A, B, Y', 'Buttons 1, 2, 3, 4'],
-  ['LB, RB', 'Buttons 5, 6'],
-  ['LT, RT', 'Buttons 7, 8'],
-  ['Back, Start', 'Buttons 9, 10'],
-  ['Left / right stick click', 'Buttons 11, 12'],
-]
 
 function MarvelUltimateAlliance() {
   return (
@@ -207,55 +196,26 @@ function MarvelUltimateAlliance() {
       <section class={styles.section}>
         <h2>Section 4: My Setup — Rexus Asta GX150</h2>
         <p>
-          This is the setup I have installed on my own PC, in{' '}
-          <code>D:\Activision\Marvel - Ultimate Alliance</code>: the 2006 PC release with the Official Characters
-          Pack 2 (OCP 2) mod and a Rexus Asta GX150 gamepad, which Windows detects as an Xbox 360 controller.
+          This is the setup on my own PC: the 2006 PC release with the Official Characters Pack 2 (OCP 2) mod and a
+          Rexus Asta GX150 gamepad, which Windows detects as an Xbox 360 controller. The game is installed in{' '}
+          <code>D:\Activision\Marvel - Ultimate Alliance</code>.
         </p>
         <h3>Why does the right analog stick show a "?" icon?</h3>
         <p>
-          When you map the right stick in Options -&gt; Controls Options, the game shows a "?" instead of a button
+          When you map the right stick in Options -&gt; Control Options, the game shows a "?" instead of a button
           icon. The likely cause is that the game reads the pad through DirectInput instead of XInput and has no
           icon for the axes the right stick uses. The OCP 2 readme mentions the same "?" for Xbox One controllers.
         </p>
-        <h3>Fix A: Ignore the "?" (Try This First)</h3>
+        <h3>The fix: ignore the "?"</h3>
         <ol class={styles.list}>
-          <li>Open Options -&gt; Controls Options.</li>
+          <li>Open Options -&gt; Control Options.</li>
           <li>Map the right stick to Camera, even though it shows "?".</li>
-          <li>Load a level and check that the camera moves. If it does, nothing else is needed.</li>
+          <li>Load a level and check that the camera moves.</li>
         </ol>
-        <h3>Fix B: Use XInput Plus 4.15</h3>
-        <ol class={styles.list}>
-          <li>
-            Close the game and back up <code>xinput9_1_0.dll</code> from the game folder. Also read the{' '}
-            <code>dinput8.dll</code> note in Section 3, Subsection C.
-          </li>
-          <li>Extract XInput Plus to its own folder and run it.</li>
-          <li>
-            Select <code>Game.exe</code> as the target program.
-          </li>
-          <li>In the DirectInput tab, tick Enable DirectInput Output, then open Customize.</li>
-          <li>Set the mapping below and click Apply.</li>
-          <li>In the game, reset or remap the controls.</li>
-        </ol>
-        <p>This mapping is a suggested starting point. If the camera axes are swapped, switch Z Axis and Z Rotation.</p>
-        <table class={styles.table}>
-          <thead>
-            <tr>
-              <th scope="col">Gamepad</th>
-              <th scope="col">Set to</th>
-            </tr>
-          </thead>
-          <tbody>
-            <For each={XINPUT_PLUS_MAPPING}>
-              {([input, output]) => (
-                <tr>
-                  <td>{input}</td>
-                  <td>{output}</td>
-                </tr>
-              )}
-            </For>
-          </tbody>
-        </table>
+        <p>
+          This is what works on my GX150: the camera moves normally and only the icon is wrong. If your camera
+          doesn't move, try the other gamepad options in Section 3.
+        </p>
         <h3>The button prompts don't match my gamepad</h3>
         <p>
           OCP 2 installs Xbox One icons by default. Other sets are in{' '}
@@ -267,12 +227,13 @@ function MarvelUltimateAlliance() {
             <code>HudLogitech.png</code> from the game's <code>texs</code> folder.
           </li>
           <li>
-            Copy the set you want into <code>texs</code>.
-          </li>
-          <li>
-            Rename the copied files to the names above. For the Xbox 360 set, rename{' '}
+            Copy the set you want to a temporary folder and rename the files there to the names above. For the Xbox
+            360 set, rename{' '}
             <code>Fullkeyset_360_eng.png</code> to <code>Fullkeyset_eng.png</code> and <code>Hud360+Xbox.png</code>{' '}
             to <code>HudLogitech.png</code>; <code>FontTexture0_beenox360_hd.png</code> keeps its name.
+          </li>
+          <li>
+            Copy the renamed files into the game's <code>texs</code> folder and replace the existing ones.
           </li>
         </ol>
         <p>
@@ -320,7 +281,7 @@ function MarvelUltimateAlliance() {
             </tr>
             <tr>
               <td>Right stick shows a "?" icon</td>
-              <td>Map it to Camera anyway and test it in a level. See Section 4 if the camera doesn't move.</td>
+              <td>Map it to Camera anyway and test it in a level. It's only a missing icon; see Section 4.</td>
             </tr>
             <tr>
               <td>Controller is not detected</td>
