@@ -194,7 +194,56 @@ function MarvelUltimateAlliance() {
       </section>
 
       <section class={styles.section}>
-        <h2>Section 4: Quick Troubleshooting Table</h2>
+        <h2>Section 4: My Setup — Rexus Asta GX150</h2>
+        <p>
+          This is the setup on my own PC: the 2006 PC release with the Official Characters Pack 2 (OCP 2) mod and a
+          Rexus Asta GX150 gamepad, which Windows detects as an Xbox 360 controller. The game is installed in{' '}
+          <code>D:\Activision\Marvel - Ultimate Alliance</code>.
+        </p>
+        <h3>Why does the right analog stick show a "?" icon?</h3>
+        <p>
+          When you map the right stick in Options -&gt; Control Options, the game shows a "?" instead of a button
+          icon. The likely cause is that the game reads the pad through DirectInput instead of XInput and has no
+          icon for the axes the right stick uses. The OCP 2 readme mentions the same "?" for Xbox One controllers.
+        </p>
+        <h3>The fix: ignore the "?"</h3>
+        <ol class={styles.list}>
+          <li>Open Options -&gt; Control Options.</li>
+          <li>Map the right stick to Camera, even though it shows "?".</li>
+          <li>Load a level and check that the camera moves.</li>
+        </ol>
+        <p>
+          This is what works on my GX150: the camera moves normally and only the icon is wrong. If your camera
+          doesn't move, try the other gamepad options in Section 3.
+        </p>
+        <h3>The button prompts don't match my gamepad</h3>
+        <p>
+          OCP 2 installs Xbox One icons by default. Other sets are in{' '}
+          <code>1 - More controller support\texs</code>.
+        </p>
+        <ol class={styles.list}>
+          <li>
+            Back up <code>FontTexture0_beenox360_hd.png</code>, <code>Fullkeyset_eng.png</code> and{' '}
+            <code>HudLogitech.png</code> from the game's <code>texs</code> folder.
+          </li>
+          <li>
+            Copy the set you want to a temporary folder and rename the files there to the names above. For the Xbox
+            360 set, rename{' '}
+            <code>Fullkeyset_360_eng.png</code> to <code>Fullkeyset_eng.png</code> and <code>Hud360+Xbox.png</code>{' '}
+            to <code>HudLogitech.png</code>; <code>FontTexture0_beenox360_hd.png</code> keeps its name.
+          </li>
+          <li>
+            Copy the renamed files into the game's <code>texs</code> folder and replace the existing ones.
+          </li>
+        </ol>
+        <p>
+          The icon sets list buttons in different orders, so the right set depends on how the game reads your pad.
+          Check the prompts in the game after swapping.
+        </p>
+      </section>
+
+      <section class={styles.section}>
+        <h2>Section 5: Quick Troubleshooting Table</h2>
         <table class={styles.table}>
           <thead>
             <tr>
@@ -231,6 +280,10 @@ function MarvelUltimateAlliance() {
               </td>
             </tr>
             <tr>
+              <td>Right stick shows a "?" icon</td>
+              <td>Map it to Camera anyway and test it in a level. It's only a missing icon; see Section 4.</td>
+            </tr>
+            <tr>
               <td>Controller is not detected</td>
               <td>
                 The 2006 engine only scans for controllers at startup. Connect your gamepad (and switch to D/PS4
@@ -243,7 +296,7 @@ function MarvelUltimateAlliance() {
       </section>
 
       <section class={styles.section}>
-        <h2>Section 5: Helpful Video Guides</h2>
+        <h2>Section 6: Helpful Video Guides</h2>
         <ul class={styles.list}>
           <li>
             <a href="https://www.youtube.com/watch?v=g5wwzK-T5yo" target="_blank" rel="noopener noreferrer">

@@ -75,7 +75,8 @@
   }
 
   > p + p,
-  > .list + p {
+  > .list + p,
+  > p + .list {
     margin-top: 12px;
   }
 }
