@@ -102,17 +102,9 @@
 
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1fr;
   gap: 12px;
   align-items: end;
-
-  @media (max-width: 480px) {
-    grid-template-columns: 1fr 1fr;
-
-    > :last-child {
-      grid-column: 1 / -1;
-    }
-  }
 }
 
 .check {
@@ -277,6 +269,158 @@
       background: var(--win-bg);
     }
   }
+}
+
+.tennisRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .scoreRow {
+    flex: 1;
+    min-width: 0;
+
+    input {
+      width: 48px;
+    }
+  }
+}
+
+.point {
+  flex: none;
+  width: 72px;
+  height: 48px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 10px;
+  cursor: pointer;
+  /* Quick taps must count as points, not zoom the page. */
+  touch-action: manipulation;
+
+  &:disabled {
+    color: var(--text);
+    background: none;
+    border-color: var(--border);
+    cursor: default;
+  }
+}
+
+.matchActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 20px;
+  min-height: 32px;
+}
+
+.golden {
+  align-self: center;
+  margin-right: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.live {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 12px;
+  box-sizing: border-box;
+  color: var(--text);
+  background: var(--bg);
+  border: none;
+
+  /* Only while open: a display value would otherwise show the closed dialog. */
+  &[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+.liveSides {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+
+  @media (orientation: landscape) {
+    flex-direction: row;
+  }
+}
+
+.liveSide {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 18px;
+  color: var(--text-h);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+
+  &:active:not(:disabled) {
+    background: var(--accent-bg);
+  }
+}
+
+.liveName {
+  max-width: 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.livePoint {
+  font-size: clamp(64px, 22vmin, 180px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.liveStatus {
+  font-size: 16px;
+  text-align: center;
+  color: var(--text-h);
+}
+
+.liveActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.linkButton {
+  padding: 6px 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--accent);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
 .rests {
