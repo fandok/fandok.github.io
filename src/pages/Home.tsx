@@ -17,7 +17,7 @@ const features: Feature[] = [
   {
     path: '/padel-americano',
     title: 'Padel Americano Organizer',
-    description: 'Rotating partners, score entry and a live leaderboard for 4 to 24 players.',
+    description: 'Rotating partners, points or tennis scoring, and a live leaderboard for 4 to 24 players.',
     emoji: '🏆',
     tags: ['Tool', 'Schedule', 'Leaderboard'],
     isNew: true,
