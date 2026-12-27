@@ -11,7 +11,7 @@ npm run lint       # ESLint (with eslint-plugin-solid)
 npm run preview    # preview the production build locally
 ```
 
-No test suite configured. CI (`.github/workflows/deploy.yml`) installs with Bun (`bun install`, `bun run build`, keyed on `bun.lock`) on Node 24; Nitro needs Node >= 22.22.
+No test suite configured. CI (`.github/workflows/deploy.yml`) installs with Bun (`bun install`, `bun run build`, keyed on `bun.lock`) on Node 24; Nitro needs Node >= 22.22. Pull requests into `main` run lint and build through `.github/workflows/check.yml`.
 
 ## Architecture
 
