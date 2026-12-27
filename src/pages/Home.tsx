@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/engineering-guide',
+    title: 'Daily Engineering Guide',
+    description: 'A reading guide for the working day: from picking up a task to PR, UAT, testing and deploy.',
+    emoji: '📖',
+    tags: ['Guide', 'Engineering'],
+    isNew: true,
+  },
+  {
     path: '/padel-americano',
     title: 'Padel Americano Organizer',
     description: 'Rotating partners, points or tennis scoring, and a live leaderboard for 4 to 24 players.',
@@ -106,7 +114,7 @@ function Home() {
           fandok's <span class={styles.gradient}>lab</span>
         </h1>
         <p class={styles.lead}>
-          A collection of mini features and experiments: small tools and guides for padel, esports, games, anime and training.
+          A collection of mini features and experiments: small tools and guides for padel, esports, games, anime, training and engineering.
         </p>
         <p class={styles.meta}>
           {features.length} experiments · fully prerendered, works without waiting for JavaScript

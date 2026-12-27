@@ -38,6 +38,7 @@ export default defineConfig({
           '/doom3-swift',
           '/marvel-ultimate-alliance',
           '/conan-watch-order',
+          '/engineering-guide',
           '/404.html',
         ],
       },
