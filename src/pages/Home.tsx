@@ -17,7 +17,7 @@ const features: Feature[] = [
   {
     path: '/marvel-hero-rush',
     title: 'Marvel Hero Rush',
-    description: 'Learn the card game with one short lesson a day, plus a range helper and a quick reference for the table.',
+    description: 'Learn the card game with one short lesson a day, plus rules, a range helper, decks and matchup guides.',
     emoji: '🃏',
     tags: ['Daily', 'Card game', 'Progress'],
     isNew: true,

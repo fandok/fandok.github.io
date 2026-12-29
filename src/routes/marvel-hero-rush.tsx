@@ -1,3 +1,4 @@
-import Page from '~/pages/features/marvel-hero-rush/MarvelHeroRush'
+// Wraps every route in ./marvel-hero-rush/.
+import Layout from '~/pages/features/marvel-hero-rush/Layout'
 
-export default Page
+export default Layout

@@ -29,6 +29,8 @@ export default Page
 ```
 Keep the literal `export default` (an `export { default } from ...` re-export loses the route's CSS in the prerendered HTML). `src/routes/[...404].tsx` is the not-found page. Each route is code-split automatically. `src/app.tsx` holds the `<Router>`; `src/entry-server.tsx` holds the HTML document (`<head>` meta, `#root`).
 
+A feature with child pages (see `marvel-hero-rush`) has a layout route `src/routes/<name>.tsx` that renders `props.children`, with its pages in `src/routes/<name>/` (`index.tsx` is the feature's main page). Its pages share one CSS Module.
+
 **Page structure:**
 - `src/pages/` — top-level pages (`Home`, `NotFound`)
 - `src/pages/features/<name>/` — self-contained feature pages (each in their own folder)
