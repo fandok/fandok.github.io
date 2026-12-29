@@ -41,19 +41,31 @@ const collection = [
   { colour: 'Promo', cards: 'Doctor Doom (TB02-001). I couldn’t check his colour.' },
 ]
 
+/** The saved ticks, or null when storage is blocked. */
+const readTicks = (): string[] | null => {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(PREP_KEY)
+  } catch {
+    return null
+  }
+  try {
+    const saved: unknown = JSON.parse(raw ?? '[]')
+    if (Array.isArray(saved)) return saved.filter((id) => typeof id === 'string')
+  } catch {
+    // Broken data: start with nothing ticked.
+  }
+  return []
+}
+
 function PrepChecklist() {
   const [ticked, setTicked] = createSignal<string[]>([])
 
-  onMount(() => {
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(PREP_KEY) ?? '[]')
-      if (Array.isArray(saved)) setTicked(saved.filter((id) => typeof id === 'string'))
-    } catch {
-      // Blocked storage or broken data: start with nothing ticked.
-    }
-  })
+  onMount(() => setTicked(readTicks() ?? []))
   const toggle = (id: string, on: boolean) => {
-    setTicked((ids) => (on ? [...ids, id] : ids.filter((i) => i !== id)))
+    // Start from the saved list, so ticks made in another tab are kept.
+    const others = (readTicks() ?? ticked()).filter((i) => i !== id)
+    setTicked(on ? [...others, id] : others)
     try {
       localStorage.setItem(PREP_KEY, JSON.stringify(ticked()))
     } catch {
