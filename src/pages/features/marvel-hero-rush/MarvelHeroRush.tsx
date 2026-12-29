@@ -387,16 +387,18 @@ type Progress = {
   streak: number
   /** Local date (YYYY-MM-DD) of the last finished lesson. */
   last: string
+  /** Index of that lesson. */
+  lesson: number
 }
 const PROGRESS_KEY = 'marvel-hero-rush-progress'
-const NO_PROGRESS: Progress = { done: 0, streak: 0, last: '' }
+const NO_PROGRESS: Progress = { done: 0, streak: 0, last: '', lesson: 0 }
 
 const isCount = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0
 const parseProgress = (raw: string | null): Progress => {
   try {
     const p = JSON.parse(raw ?? '') as Partial<Progress> | null
-    if (p && isCount(p.done) && isCount(p.streak) && typeof p.last === 'string') {
-      return { done: p.done, streak: p.streak, last: p.last }
+    if (p && isCount(p.done) && isCount(p.streak) && isCount(p.lesson) && typeof p.last === 'string') {
+      return { done: p.done, streak: p.streak, last: p.last, lesson: p.lesson }
     }
   } catch {
     // Missing or broken data: start over.
@@ -440,7 +442,9 @@ function LessonBody(props: { lesson: Lesson }) {
 }
 
 function RangeHelper() {
-  const [from, setFrom] = createSignal(spots[0])
+  // Compare ids, not objects: Solid's server render treats any two objects in an attribute as equal.
+  const [fromId, setFromId] = createSignal(spots[0].id)
+  const from = () => spots.find((s) => s.id === fromId())!
   const [range, setRange] = createSignal(1)
   const reaches = (zone: Zone) => distance(from().zone, zone) <= range()
   const result = () => {
@@ -468,9 +472,9 @@ function RangeHelper() {
               <button
                 type="button"
                 class={`${styles.spot} ${styles[s.id]}`}
-                aria-pressed={from() === s}
+                aria-pressed={fromId() === s.id}
                 aria-label={`Your ${s.id === 'wingLeft' ? 'left Wing' : s.id === 'wingRight' ? 'right Wing' : s.zone}`}
-                onClick={() => setFrom(s)}
+                onClick={() => setFromId(s.id)}
               >
                 {s.zone}
               </button>
@@ -547,8 +551,8 @@ function MarvelHeroRush() {
     }
   }
 
-  const finished = () => ready() && !keepGoing() && progress().done > 0 && progress().last === today()
-  const index = () => (finished() ? progress().done - 1 : progress().done)
+  const finished = () => ready() && !keepGoing() && progress().last === today() && progress().done === progress().lesson + 1
+  const index = () => (finished() ? progress().lesson : progress().done)
   const isReview = () => index() >= lessons.length
   const label = () => (isReview() ? 'Daily review' : `Day ${index() + 1} of ${lessons.length}`)
   const streak = () => (progress().last !== '' && [today(), yesterday()].includes(progress().last) ? progress().streak : 0)
@@ -566,7 +570,7 @@ function MarvelHeroRush() {
     setToday(day)
     setYesterday(localDay(-1))
     setKeepGoing(false)
-    save({ done: p.done + 1, streak: next, last: day })
+    save({ done: p.done + 1, streak: next, last: day, lesson: p.done })
     card?.focus({ preventScroll: true })
   }
   const another = () => {
