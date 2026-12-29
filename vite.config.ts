@@ -39,6 +39,7 @@ export default defineConfig({
           '/marvel-ultimate-alliance',
           '/conan-watch-order',
           '/engineering-guide',
+          '/marvel-hero-rush',
           '/404.html',
         ],
       },

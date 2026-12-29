@@ -15,6 +15,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/marvel-hero-rush',
+    title: 'Marvel Hero Rush',
+    description: 'Learn the card game with one short lesson a day, plus a range helper and a quick reference for the table.',
+    emoji: '🃏',
+    tags: ['Daily', 'Card game', 'Progress'],
+    isNew: true,
+  },
+  {
     path: '/engineering-guide',
     title: 'Daily Engineering Guide',
     description: 'A reading guide for the working day: from picking up a task to PR, UAT, testing and deploy.',
