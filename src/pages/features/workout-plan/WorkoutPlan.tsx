@@ -552,67 +552,63 @@ export default function WorkoutPlan() {
                   </div>
                 </button>
 
-                <Show when={isPhaseOpen()}>
-                  <div class={styles.weeks}>
-                    <For each={phase.weeks}>
-                      {(week) => {
-                        const isOpen = () => expandedWeek() === `${phase.id}-${week.n}`
-                        const accent = styles[`phase${phase.id}Accent`]
-                        return (
-                          <div class={styles.weekCard}>
-                            <button
-                              class={styles.weekHeader}
-                              style={isOpen() ? { background: `${phase.accent}18` } : undefined}
-                              onClick={() => toggleWeek(phase.id, week.n)}
-                              aria-expanded={isOpen()}
-                            >
-                              <div>
-                                <span class={styles.weekTitle}>Week {week.n}</span>
-                                <span class={styles.weekDates}>{week.dates}</span>
-                                <div class={`${styles.weekFocus} ${accent}`}>📍 {week.focus}</div>
-                              </div>
-                              <span class={`${styles.weekChevron} ${accent}`}>
-                                {isOpen() ? "−" : "+"}
-                              </span>
-                            </button>
+                <div class={isPhaseOpen() ? styles.weeks : styles.collapsed}>
+                  <For each={phase.weeks}>
+                    {(week) => {
+                      const isOpen = () => expandedWeek() === `${phase.id}-${week.n}`
+                      const accent = styles[`phase${phase.id}Accent`]
+                      return (
+                        <div class={styles.weekCard}>
+                          <button
+                            class={styles.weekHeader}
+                            style={isOpen() ? { background: `${phase.accent}18` } : undefined}
+                            onClick={() => toggleWeek(phase.id, week.n)}
+                            aria-expanded={isOpen()}
+                          >
+                            <div>
+                              <span class={styles.weekTitle}>Week {week.n}</span>
+                              <span class={styles.weekDates}>{week.dates}</span>
+                              <div class={`${styles.weekFocus} ${accent}`}>📍 {week.focus}</div>
+                            </div>
+                            <span class={`${styles.weekChevron} ${accent}`}>
+                              {isOpen() ? "−" : "+"}
+                            </span>
+                          </button>
 
-                            <Show when={isOpen()}>
-                              <div class={styles.days}>
-                                <For each={week.days}>
-                                  {(day) => {
-                                    const d = () => day[scenario()]
-                                    const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
-                                    return (
-                                      <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
-                                        <div class={styles.dayMeta}>
-                                          <div class={styles.dayLabel}>
-                                            {day.label}
-                                            <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
-                                            <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
-                                          </div>
-                                          <div class={styles.dayTiming}>{day.timing}</div>
-                                        </div>
-                                        <div class={styles.dayContent}>
-                                          <span
-                                            class={styles.activityBadge}
-                                            style={{ background: tc().bg, color: tc().text }}
-                                          >
-                                            {d().type}
-                                          </span>
-                                          <p class={styles.activityDetail}>{d().detail}</p>
-                                        </div>
+                          <div class={isOpen() ? styles.days : styles.collapsed}>
+                            <For each={week.days}>
+                              {(day) => {
+                                const d = () => day[scenario()]
+                                const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
+                                return (
+                                  <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
+                                    <div class={styles.dayMeta}>
+                                      <div class={styles.dayLabel}>
+                                        {day.label}
+                                        <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
+                                        <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
                                       </div>
-                                    )
-                                  }}
-                                </For>
-                              </div>
-                            </Show>
+                                      <div class={styles.dayTiming}>{day.timing}</div>
+                                    </div>
+                                    <div class={styles.dayContent}>
+                                      <span
+                                        class={styles.activityBadge}
+                                        style={{ background: tc().bg, color: tc().text }}
+                                      >
+                                        {d().type}
+                                      </span>
+                                      <p class={styles.activityDetail}>{d().detail}</p>
+                                    </div>
+                                  </div>
+                                )
+                              }}
+                            </For>
                           </div>
-                        )
-                      }}
-                    </For>
-                  </div>
-                </Show>
+                        </div>
+                      )
+                    }}
+                  </For>
+                </div>
               </div>
             )
           }}

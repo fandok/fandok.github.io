@@ -20,7 +20,6 @@ export default createHandler(() => (
           <meta property="og:title" content="fandok.github.io" />
           <meta property="og:description" content="fandok's personal site" />
           <meta property="og:type" content="website" />
-          <meta property="og:url" content="https://fandok.github.io/" />
           {assets}
         </head>
         <body>

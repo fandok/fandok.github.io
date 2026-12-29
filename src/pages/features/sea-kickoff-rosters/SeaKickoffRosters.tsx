@@ -652,92 +652,91 @@ function SeaKickoffRosters() {
         </p>
       </section>
 
-      {/* Table or cards depends on the screen width, so the list renders once the page runs in the browser. */}
-      <Show when={isMobile() !== undefined}>
-        <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
-          <Show
-            when={!isMobile()}
-            fallback={
-              <ul class={styles.cards}>
-                <For each={rows()}>
-                  {(row) => {
-                    const p = row.original
-                    return (
-                      <li class={styles.card}>
-                        <div class={styles.cardTop}>
-                          <span class={styles.player}>{p.player}</span>
-                          <StatusBadge status={p.status} />
-                        </div>
-                        <div class={styles.cardMeta}>
-                          {p.team} · {p.role}
-                        </div>
-                        <Show when={p.vlr || p.liquipedia}>
-                          <Profiles player={p} />
-                        </Show>
-                        <p class={styles.notes}>{p.notes}</p>
-                      </li>
-                    )
-                  }}
-                </For>
-              </ul>
-            }
-          >
-            <div class={styles.tableWrap}>
-              <table class={styles.table}>
-                <thead>
-                  <For each={table.getHeaderGroups()}>
-                    {(hg) => (
-                      <tr>
-                        <For each={hg.headers}>
-                          {(h) => {
-                            const sorted = () => h.column.getIsSorted()
-                            return (
-                              <th
-                                aria-sort={
-                                  sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
-                                }
+      {/* The prerendered HTML holds the table, so readers without JavaScript get every player. CSS hides it on
+          small screens, where the cards replace it once the page runs in the browser. */}
+      <Show when={rows().length > 0} fallback={<p class={styles.empty}>No players match these filters.</p>}>
+        <Show
+          when={!isMobile()}
+          fallback={
+            <ul class={styles.cards}>
+              <For each={rows()}>
+                {(row) => {
+                  const p = row.original
+                  return (
+                    <li class={styles.card}>
+                      <div class={styles.cardTop}>
+                        <span class={styles.player}>{p.player}</span>
+                        <StatusBadge status={p.status} />
+                      </div>
+                      <div class={styles.cardMeta}>
+                        {p.team} · {p.role}
+                      </div>
+                      <Show when={p.vlr || p.liquipedia}>
+                        <Profiles player={p} />
+                      </Show>
+                      <p class={styles.notes}>{p.notes}</p>
+                    </li>
+                  )
+                }}
+              </For>
+            </ul>
+          }
+        >
+          <div class={styles.tableWrap}>
+            <table class={styles.table}>
+              <thead>
+                <For each={table.getHeaderGroups()}>
+                  {(hg) => (
+                    <tr>
+                      <For each={hg.headers}>
+                        {(h) => {
+                          const sorted = () => h.column.getIsSorted()
+                          return (
+                            <th
+                              aria-sort={
+                                sorted() === 'asc' ? 'ascending' : sorted() === 'desc' ? 'descending' : undefined
+                              }
+                            >
+                              <Show
+                                when={h.column.getCanSort()}
+                                fallback={flexRender(h.column.columnDef.header, h.getContext())}
                               >
-                                <Show
-                                  when={h.column.getCanSort()}
-                                  fallback={flexRender(h.column.columnDef.header, h.getContext())}
+                                <button
+                                  type="button"
+                                  class={styles.sortBtn}
+                                  onClick={(e) => h.column.getToggleSortingHandler()?.(e)}
                                 >
-                                  <button
-                                    type="button"
-                                    class={styles.sortBtn}
-                                    onClick={(e) => h.column.getToggleSortingHandler()?.(e)}
-                                  >
-                                    {flexRender(h.column.columnDef.header, h.getContext())}
-                                    <span class={styles.sortIcon} aria-hidden="true">
-                                      {sorted() === 'asc' ? '▲' : sorted() === 'desc' ? '▼' : '↕'}
-                                    </span>
-                                  </button>
-                                </Show>
-                              </th>
-                            )
-                          }}
-                        </For>
-                      </tr>
-                    )}
-                  </For>
-                </thead>
-                <tbody>
-                  <For each={rows()}>
-                    {(row) => (
-                      <tr>
-                        <For each={row.getVisibleCells()}>
-                          {(cell) => (
-                            <td class={styles[`col_${cell.column.id}`]}>
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </td>
-                          )}
-                        </For>
-                      </tr>
-                    )}
-                  </For>
-                </tbody>
-              </table>
-            </div>
-          </Show>
+                                  {flexRender(h.column.columnDef.header, h.getContext())}
+                                  <span class={styles.sortIcon} aria-hidden="true">
+                                    {sorted() === 'asc' ? '▲' : sorted() === 'desc' ? '▼' : '↕'}
+                                  </span>
+                                </button>
+                              </Show>
+                            </th>
+                          )
+                        }}
+                      </For>
+                    </tr>
+                  )}
+                </For>
+              </thead>
+              <tbody>
+                <For each={rows()}>
+                  {(row) => (
+                    <tr>
+                      <For each={row.getVisibleCells()}>
+                        {(cell) => (
+                          <td class={styles[`col_${cell.column.id}`]}>
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        )}
+                      </For>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </table>
+          </div>
         </Show>
       </Show>
     </main>

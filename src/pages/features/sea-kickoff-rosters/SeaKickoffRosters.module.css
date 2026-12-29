@@ -326,6 +326,11 @@
 }
 
 @media (max-width: 720px) {
+  /* Only the prerendered table: the browser swaps it for the cards. */
+  .tableWrap {
+    display: none;
+  }
+
   .page {
     padding: 24px 16px 48px;
   }

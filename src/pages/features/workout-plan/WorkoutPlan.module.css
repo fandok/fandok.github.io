@@ -418,3 +418,8 @@
     font-size: 22px;
   }
 }
+
+/* Closed phases and weeks stay in the HTML, so the prerendered page holds the whole plan. */
+.collapsed {
+  display: none;
+}
