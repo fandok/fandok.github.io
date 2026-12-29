@@ -17,7 +17,7 @@ No test suite configured. CI (`.github/workflows/deploy.yml`) installs with Bun 
 
 **Stack:** SolidStart 2 (Solid 1.9) + TypeScript + Vite + `@solidjs/router`. Deployed as a static GitHub Pages site.
 
-**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. Prerender uses `crawlLinks` plus an explicit `prerender.routes` list, which by convention names every route; `failOnError: true` fails the build on any prerender error. `/kyc` is a standalone static page (`public/kyc.html`): the crawler ignores it and a dev-server middleware rewrites `/kyc` to `/kyc.html`.
+**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. Prerender uses `crawlLinks` plus the explicit `pages` list in `vite.config.ts`, which by convention names every route and also generates `/sitemap.xml` (`public/robots.txt` points to it); `failOnError: true` fails the build on any prerender error. `/kyc` is a standalone static page (`public/kyc.html`): the crawler ignores it and a dev-server middleware rewrites `/kyc` to `/kyc.html`.
 
 **Prerendering means code runs at build time, not only in the browser.** Never touch `window`, `document`, `localStorage`, `navigator` or `matchMedia` during render or at module top level. Read them in `onMount` (or event handlers) and start from a default the prerendered HTML can show. Things that depend on screen width are better done in CSS.
 
@@ -44,7 +44,7 @@ A feature with child pages (see `marvel-hero-rush`) has a layout route `src/rout
 1. Create `src/pages/features/<name>/<Name>.tsx`
 2. Add `src/routes/<name>.tsx` that imports and default-exports it
 3. Add an entry to the `features` array in `src/pages/Home.tsx` (this is what populates the home grid: title, description, emoji, tags)
-4. Add `/<name>` to `prerender.routes` in `vite.config.ts`
+4. Add `/<name>` to the `pages` list in `vite.config.ts` (it feeds both prerendering and `/sitemap.xml`)
 
 **Benchmark page:** `/benchmark` (`src/pages/features/benchmark/`) charts the React → SolidStart → redesign numbers from `bench/` (see `docs/solidstart-migration-benchmark.md`). Its data is typed constants in `Benchmark.tsx`; update them by hand after re-running the harness.
 

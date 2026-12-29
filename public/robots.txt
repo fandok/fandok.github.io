@@ -1,0 +1,5 @@
+# All crawlers are welcome, including AI ones (ClaudeBot, Claude-User, Claude-SearchBot, Google-Extended, ...).
+User-agent: *
+Allow: /
+
+Sitemap: https://fandok.github.io/sitemap.xml
