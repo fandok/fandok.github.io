@@ -136,7 +136,7 @@ function PadelElo() {
 
   return (
     <main class={styles.page}>
-      <Title>Padel Elo proposal · fandok</Title>
+      <Title>Padel Elo proposal · Edogawa</Title>
 
       <header class={styles.header}>
         <p class={styles.kicker}>Suggestion for Clubhouse Padel</p>

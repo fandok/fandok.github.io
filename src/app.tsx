@@ -14,7 +14,7 @@ export default function App() {
     <Router
       root={(props) => (
         <MetaProvider>
-          <Title>fandok.github.io</Title>
+          <Title>Edogawa</Title>
           <Link rel="canonical" href={SITE + props.location.pathname} />
           <Meta property="og:url" content={SITE + props.location.pathname} />
           <SiteHeader />

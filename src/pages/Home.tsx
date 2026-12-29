@@ -109,7 +109,7 @@ function Home() {
       <section class={styles.hero}>
         <p class={styles.kicker}>Personal playground</p>
         <h1 class={styles.title}>
-          fandok's <span class={styles.gradient}>lab</span>
+          <span class={styles.gradient}>Edogawa</span>
         </h1>
         <p class={styles.lead}>
           A collection of mini features and experiments: small tools and guides for padel, esports, games, anime, training and engineering.

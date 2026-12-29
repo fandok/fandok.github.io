@@ -233,7 +233,7 @@ function PadelAmericano() {
 
   return (
     <main class={styles.page}>
-      <Title>Padel Americano organizer · fandok</Title>
+      <Title>Padel Americano organizer · Edogawa</Title>
 
       <header class={styles.header}>
         <p class={styles.kicker}>Padel</p>

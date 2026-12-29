@@ -124,7 +124,7 @@ const risks: Risk[] = [
 function Doom3Swift() {
   return (
     <main class={styles.page}>
-      <Title>Doom 3 in Swift · fandok</Title>
+      <Title>Doom 3 in Swift · Edogawa</Title>
 
       <header class={styles.header}>
         <p class={styles.kicker}>Plan</p>

@@ -69,7 +69,7 @@ function TeamTable(props: { teams: Team[] }) {
 function MarvelUltimateAlliance() {
   return (
     <main class={styles.page}>
-      <Title>Marvel: Ultimate Alliance PC guide · fandok</Title>
+      <Title>Marvel: Ultimate Alliance PC guide · Edogawa</Title>
 
       <header class={styles.header}>
         <h1 class={styles.title}>Marvel: Ultimate Alliance (2006) — PC Installation &amp; Gamepad Guide</h1>

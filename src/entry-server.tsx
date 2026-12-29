@@ -16,9 +16,9 @@ export default createHandler(() => (
           <script innerHTML={TRAILING_SLASH_FIX} />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-          <meta name="description" content="fandok's personal site" />
-          <meta property="og:title" content="fandok.github.io" />
-          <meta property="og:description" content="fandok's personal site" />
+          <meta name="description" content="Edogawa: small tools and guides for padel, esports, games, anime, training and engineering." />
+          <meta property="og:title" content="Edogawa" />
+          <meta property="og:description" content="Edogawa: small tools and guides for padel, esports, games, anime, training and engineering." />
           <meta property="og:type" content="website" />
           {assets}
         </head>
