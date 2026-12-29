@@ -17,7 +17,7 @@ No test suite configured. CI (`.github/workflows/deploy.yml`) installs with Bun 
 
 **Stack:** SolidStart 2 (Solid 1.9) + TypeScript + Vite + `@solidjs/router`. Deployed as a static GitHub Pages site.
 
-**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. Prerender uses `crawlLinks` plus the explicit `pages` list in `vite.config.ts`, which by convention names every route and also generates `/sitemap.xml` (`public/robots.txt` points to it); `failOnError: true` fails the build on any prerender error. `/kyc` is a standalone static page (`public/kyc.html`): the crawler ignores it and a dev-server middleware rewrites `/kyc` to `/kyc.html`.
+**Build pipeline:** `vite.config.ts` runs `solidStart()` plus `nitro()` with the `github-pages` preset. Every page is prerendered at build time to `.output/public/<route>.html` (`autoSubfolderIndex: false`, so GitHub Pages serves `/counter` from `counter.html` with no redirect), together with `404.html` and `.nojekyll`. CI uploads `.output/public`. Prerender uses `crawlLinks` plus the explicit `pages` list in `vite.config.ts`, which by convention names every route and also generates `/sitemap.xml` (`public/robots.txt` points to it); `failOnError: true` fails the build on any prerender error.
 
 **Prerendering means code runs at build time, not only in the browser.** Never touch `window`, `document`, `localStorage`, `navigator` or `matchMedia` during render or at module top level. Read them in `onMount` (or event handlers) and start from a default the prerendered HTML can show. Things that depend on screen width are better done in CSS.
 
@@ -37,7 +37,7 @@ A feature with child pages (see `marvel-hero-rush`) has a layout route `src/rout
 - `src/components/` — `SiteHeader`, `SiteFooter` and `RouteError` (error boundary around each page), rendered by `src/app.tsx`. Feature pages don't add their own "← Home" link or site footer.
 - Shared design tokens (`--text`, `--bg`, `--border`, `--accent`, `--surface-2`, `--brand-gradient`, …) live in `src/index.css`, with dark-mode values under `prefers-color-scheme: dark`.
 - Each page has a sibling CSS Module (`<Name>.module.css`; use `class`, not `className`). Inline `style` only for data-driven values (bar widths, per-item colors).
-- Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for pages outside the app (e.g. `/kyc`, which is `public/kyc.html`).
+- Links: `<A href>` from `@solidjs/router`. Use `rel="external"` for static pages outside the app (files in `public/`).
 - Page titles: `<Title>` from `@solidjs/meta`.
 
 **Adding a new feature page:**

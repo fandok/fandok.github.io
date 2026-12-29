@@ -37,16 +37,6 @@ ${pages.map((path) => `  <url><loc>${SITE}${path}</loc></url>`).join('\n')}
 export default defineConfig({
   plugins: [
     {
-      // GitHub Pages serves /kyc from public/kyc.html; do the same in the dev server.
-      name: 'kyc-dev-rewrite',
-      configureServer(server) {
-        server.middlewares.use((req, _res, next) => {
-          if (req.url === '/kyc' || req.url?.startsWith('/kyc?')) req.url = req.url.replace('/kyc', '/kyc.html')
-          next()
-        })
-      },
-    },
-    {
       name: 'sitemap',
       applyToEnvironment: (environment) => environment.name === 'client',
       generateBundle() {
@@ -61,8 +51,6 @@ export default defineConfig({
         autoSubfolderIndex: false,
         crawlLinks: true,
         failOnError: true,
-        // /kyc is a standalone static page (public/kyc.html); don't let the crawler overwrite it.
-        ignore: ['/kyc'],
         routes: [...pages, '/404.html'],
       },
     }),

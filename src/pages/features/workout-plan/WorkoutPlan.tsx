@@ -21,7 +21,7 @@ const GYM_SCENARIOS: Record<Scenario, { label: string; icon: string; color: stri
 }
 
 type DayActivity = { type: string; detail: string }
-type Day = { label: string; timing: string; keep: DayActivity; cancel: DayActivity; holiday?: boolean; today?: boolean }
+type Day = { label: string; timing: string; keep: DayActivity; cancel: DayActivity; holiday?: boolean }
 type Week = { n: number; dates: string; focus: string; days: Day[] }
 type Phase = { id: number; name: string; period: string; accent: string; tag: string; weeks: Week[] }
 
@@ -45,9 +45,9 @@ const phases: Phase[] = [
             cancel: { type: "Rest", detail: "Public holiday — rested (already played padel May 30–31). Cardio moved to Tuesday." }
           },
           {
-            label: "Tue Jun 2", timing: "🌙 7pm+", today: true,
-            keep: { type: "Gym – Cardio", detail: "Today's session (moved from Monday). Treadmill: 1 min run / 2 min walk × 8 (24 min). Cooldown 10 min walk." },
-            cancel: { type: "Outdoor Run", detail: "Today's session (moved from Monday). Walk/run outside: 1 min jog / 2 min walk × 8. 24 min total." }
+            label: "Tue Jun 2", timing: "🌙 7pm+",
+            keep: { type: "Gym – Cardio", detail: "Moved from Monday. Treadmill: 1 min run / 2 min walk × 8 (24 min). Cooldown 10 min walk." },
+            cancel: { type: "Outdoor Run", detail: "Moved from Monday. Walk/run outside: 1 min jog / 2 min walk × 8. 24 min total." }
           },
           {
             label: "Wed", timing: "🌙 7pm+",
@@ -581,12 +581,11 @@ export default function WorkoutPlan() {
                                 const d = () => day[scenario()]
                                 const tc = () => typeColors[d().type] ?? { bg: "#eee", text: "#333" }
                                 return (
-                                  <div class={day.today ? `${styles.day} ${styles.dayToday}` : styles.day}>
+                                  <div class={styles.day}>
                                     <div class={styles.dayMeta}>
                                       <div class={styles.dayLabel}>
                                         {day.label}
                                         <Show when={day.holiday}><span class={styles.holidayBadge}>PH</span></Show>
-                                        <Show when={day.today}><span class={styles.todayBadge}>TODAY</span></Show>
                                       </div>
                                       <div class={styles.dayTiming}>{day.timing}</div>
                                     </div>

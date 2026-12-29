@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 import fs from 'node:fs'
 const [base, label, runsArg] = process.argv.slice(2)
 const RUNS = Number(runsArg || 7)
-const ROUTES = ['/', '/counter', '/workout-plan', '/kyc', '/padel-level', '/sea-kickoff-rosters', '/nope']
+const ROUTES = ['/', '/counter', '/workout-plan', '/padel-level', '/sea-kickoff-rosters', '/nope']
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2 }
 
 const initScript = () => {

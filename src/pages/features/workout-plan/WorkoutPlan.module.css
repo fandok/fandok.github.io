@@ -254,14 +254,6 @@
   align-items: flex-start;
 }
 
-.dayToday {
-  background: #fff6e6;
-  border-left: 3px solid #f0a500;
-  border-radius: 6px;
-  padding: 10px;
-  margin: 0 -10px;
-}
-
 .dayMeta {
   min-width: 52px;
   flex-shrink: 0;
@@ -281,15 +273,6 @@
   font-size: 9px;
   background: #ffefc0;
   color: #7a4800;
-  border-radius: 3px;
-  padding: 1px 4px;
-  font-weight: 700;
-}
-
-.todayBadge {
-  font-size: 9px;
-  background: #f0a500;
-  color: #fff;
   border-radius: 3px;
   padding: 1px 4px;
   font-weight: 700;
@@ -387,9 +370,6 @@
   .phase3Accent { color: #c98a30; }
   .phase4Accent { color: #e05070; }
 
-  .dayToday {
-    background: rgba(240, 165, 0, 0.12);
-  }
 }
 
 /* Footer hint */
