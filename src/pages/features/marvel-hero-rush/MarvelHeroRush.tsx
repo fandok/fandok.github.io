@@ -10,7 +10,7 @@ const guides = [
   { path: '/marvel-hero-rush/lessons', name: 'Lessons and practice', text: 'All 14 lessons, plus practice turns to solve.' },
   { path: '/marvel-hero-rush/rules', name: 'Rules', text: 'Turn order, costs, the range helper and card words.' },
   { path: '/marvel-hero-rush/play-red', name: 'How to play Red', text: 'Tricks and a game plan for the SD01 starter deck.' },
-  { path: '/marvel-hero-rush/decks', name: 'Decks', text: 'A first Red-Blue deck, upgrades and what to buy.' },
+  { path: '/marvel-hero-rush/decks', name: 'Decks', text: 'A first Red-Blue deck, pack odds and what to buy.' },
   { path: '/marvel-hero-rush/meta', name: 'Meta and matchups', text: 'What people play, and how to answer it.' },
 ]
 
