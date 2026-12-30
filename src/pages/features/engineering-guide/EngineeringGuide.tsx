@@ -338,7 +338,7 @@ const reading: { title: string; why: string; href: string }[] = [
 function EngineeringGuide() {
   return (
     <main class={styles.page}>
-      <Title>Daily Engineering Guide · fandok</Title>
+      <Title>Daily Engineering Guide · Edogawa</Title>
 
       <header class={styles.header}>
         <p class={styles.kicker}>Working guide</p>

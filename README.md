@@ -1,6 +1,6 @@
 # fandok.github.io
 
-fandok's lab: a collection of mini features and experiments, built with [SolidStart](https://start.solidjs.com) and deployed to GitHub Pages as fully prerendered static pages.
+Edogawa (named after Conan Edogawa from Detective Conan): a collection of mini features and experiments, built with [SolidStart](https://start.solidjs.com) and deployed to GitHub Pages as fully prerendered static pages.
 
 ```bash
 npm install

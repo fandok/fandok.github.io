@@ -194,7 +194,7 @@ function Benchmark() {
 
   return (
     <main class={styles.page}>
-      <Title>Benchmark · fandok.github.io</Title>
+      <Title>Benchmark · Edogawa</Title>
 
       <header class={styles.header}>
         <p class={styles.kicker}>Before & after</p>

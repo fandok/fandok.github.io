@@ -9,8 +9,6 @@ type Feature = {
   emoji: string
   tags: string[]
   isNew?: boolean
-  /** A standalone page outside the app (served from public/): load it with a normal navigation. */
-  external?: boolean
 }
 
 const features: Feature[] = [
@@ -90,14 +88,6 @@ const features: Feature[] = [
     tags: ['15 weeks'],
   },
   {
-    path: '/kyc',
-    title: 'Know Your Colleague',
-    description: 'Padel, games, travel, series, and family — a KYC deck.',
-    emoji: '🪪',
-    tags: ['Slides'],
-    external: true,
-  },
-  {
     path: '/benchmark',
     title: 'Benchmark',
     description: 'How the React → SolidStart migration and this redesign changed load time and size.',
@@ -119,7 +109,7 @@ function Home() {
       <section class={styles.hero}>
         <p class={styles.kicker}>Personal playground</p>
         <h1 class={styles.title}>
-          fandok's <span class={styles.gradient}>lab</span>
+          <span class={styles.gradient}>Edogawa</span>
         </h1>
         <p class={styles.lead}>
           A collection of mini features and experiments: small tools and guides for padel, esports, games, anime, training and engineering.
@@ -133,7 +123,7 @@ function Home() {
         <For each={features}>
           {(f) => (
             <li>
-              <A href={f.path} class={styles.card} rel={f.external ? 'external' : undefined}>
+              <A href={f.path} class={styles.card}>
                 <span class={styles.icon} aria-hidden="true">
                   {f.emoji}
                 </span>
@@ -150,7 +140,7 @@ function Home() {
                   </span>
                 </span>
                 <span class={styles.arrow} aria-hidden="true">
-                  {f.external ? '↗' : '→'}
+                  →
                 </span>
               </A>
             </li>
