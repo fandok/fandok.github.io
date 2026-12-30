@@ -1,5 +1,6 @@
-import { For } from 'solid-js'
+import { createSignal, For } from 'solid-js'
 import { Title } from '@solidjs/meta'
+import { A } from '@solidjs/router'
 import styles from './MarvelHeroRush.module.css'
 
 type DeckCard = { copies: number; name: string; code: string; level: number }
@@ -38,6 +39,92 @@ const draftDeck: { colour: string; cards: DeckCard[] }[] = [
 const count = (cards: DeckCard[]) => cards.reduce((sum, c) => sum + c.copies, 0)
 const deckCards = draftDeck.flatMap((d) => d.cards)
 const bigCards = count(deckCards.filter((c) => c.level >= 5))
+
+type Rarity = 'SR' | 'GR' | 'UR'
+/** Each BP01 pack has one card of SR or better. Share of packs per rarity, from about 60 opened packs, and how many cards share it. */
+const hitSlot: Record<Rarity, { share: number; cards: number }> = {
+  SR: { share: 0.37, cards: 32 },
+  GR: { share: 0.35, cards: 24 },
+  UR: { share: 0.17, cards: 12 },
+}
+/** The rarer MR version of a card. Every UR below also has one. */
+const mrVersion = { share: 0.1, cards: 40 }
+
+/** Useful BP01 pulls. `price` is the cheapest single in rupiah on 30 December 2026. */
+const pulls: { name: string; code: string; rarity: Rarity; price: number; out: string; why: string }[] = [
+  { name: '[Covert Ops] Black Widow', code: 'BP01-002', rarity: 'UR', price: 138098, out: '[The Red Room Wraith] Black Widow', why: 'Discard her to give an enemy −2000 Power, on either turn.' },
+  { name: '[Antimatter] Iron Man', code: 'BP01-001', rarity: 'UR', price: 81786, out: '[Hero File] Iron Man', why: 'Also Lv6, but he removes a character when called.' },
+  { name: '[I Need You] Captain America', code: 'BP01-077', rarity: 'SR', price: 63988, out: '[Hero Call] Thor', why: 'Draws and fills BASE. Thor needs two red BASE cards.' },
+  { name: '[Turn The Tide] Captain America', code: 'BP01-066', rarity: 'GR', price: 52729, out: '[The Retaliator] Black Panther', why: 'From hand, saves a Human of Lv4 or below that lost a fight.' },
+  { name: '[Quantum Core] Ant-Man', code: 'BP01-064', rarity: 'GR', price: 34590, out: '[Self-Destruct Program] Iron Man', why: '6500 Power in the Battle Phase next to another Blue character.' },
+  { name: '[Time Abduction] Loki', code: 'BP01-063', rarity: 'UR', price: 32976, out: '[Hourglass Bite] Black Widow', why: 'From hand, removes a small enemy when your character loses Power.' },
+  { name: '[Hostile Focus] Winter Soldier', code: 'BP01-067', rarity: 'GR', price: 24578, out: '[Ordnance Barrage] War Machine', why: '4000 Power, and he can redirect one attack each turn.' },
+  { name: '[Thunder Speed] Thor', code: 'BP01-011', rarity: 'SR', price: 51682, out: '[Hero Call] Thor', why: 'Draws a card and can attack characters twice that turn.' },
+  { name: '[Disintegration Ray] Vision', code: 'BP01-015', rarity: 'SR', price: 17507, out: '[Hero File] Iron Man', why: 'When called, removes an enemy with 4000 Power or less.' },
+]
+const PACK_PRICE = 30000
+const packCounts = [5, 10, 15, 20]
+const rupiah = (n: number) => `Rp${n.toLocaleString('en-US')}`
+
+const perPack = (rarity: Rarity) => {
+  const base = hitSlot[rarity].share / hitSlot[rarity].cards
+  return rarity === 'UR' ? base + mrVersion.share / mrVersion.cards : base
+}
+const chance = (rate: number, packs: number) => `${Math.round((1 - (1 - rate) ** packs) * 100)}%`
+// A pack has only one of these cards at most, so their rates add up.
+const anyPull = pulls.reduce((sum, p) => sum + perPack(p.rarity), 0)
+
+function PackOdds() {
+  const [packs, setPacks] = createSignal(10)
+
+  return (
+    <>
+      <p id="pack-count">How many packs?</p>
+      <div class={styles.chips} role="group" aria-labelledby="pack-count">
+        <For each={packCounts}>
+          {(n) => (
+            <button type="button" aria-pressed={packs() === n} onClick={() => setPacks(n)}>
+              {n}
+            </button>
+          )}
+        </For>
+      </div>
+      <p class={styles.result} aria-live="polite">
+        {packs()} packs cost about {rupiah(packs() * PACK_PRICE)} and have a {chance(anyPull, packs())} chance of at least one card
+        below.
+      </p>
+      <table class={styles.deck}>
+        <caption>Good pulls, and what to take out</caption>
+        <thead>
+          <tr>
+            <th scope="col">Card</th>
+            <th scope="col">Chance</th>
+            <th scope="col">Single</th>
+          </tr>
+        </thead>
+        <tbody>
+          <For each={pulls}>
+            {(p) => (
+              <tr>
+                <th scope="row">
+                  {p.name}{' '}
+                  <span class={styles.code}>
+                    {p.code} · {p.rarity}
+                  </span>
+                  <span class={styles.swap}>
+                    {p.why} Take out {p.out}.
+                  </span>
+                </th>
+                <td>{chance(perPack(p.rarity), packs())}</td>
+                <td>{rupiah(p.price)}</td>
+              </tr>
+            )}
+          </For>
+        </tbody>
+      </table>
+    </>
+  )
+}
 
 /** Cards still needed for the Surabaya list, on top of SD01 and the loose cards. */
 const upgrade = [
@@ -78,9 +165,11 @@ function Decks() {
     <>
       <Title>Decks and what to buy · Marvel Hero Rush</Title>
       <h1 class={styles.title}>Decks</h1>
-      <p class={styles.lead}>A first deck from two starters, a winning list to build towards, and what to buy in which order.</p>
+      <p class={styles.lead}>A first deck from two starters, what BP01 packs can add to it, and a winning list to build towards.</p>
       <nav class={styles.jump} aria-label="On this page">
         <a href="#red-blue">First deck</a>
+        <a href="#packs">Open packs</a>
+        <a href="#weekly">Before the weekly</a>
         <a href="#upgrade">Upgrade</a>
         <a href="#products">Products</a>
       </nav>
@@ -145,21 +234,50 @@ function Decks() {
         </ul>
       </section>
 
+      <section class={styles.section} id="packs">
+        <h2>Open packs</h2>
+        <p>
+          Buy SD03 first, so the deck above is complete. Then open BP01 packs. The best SP01 cards need a whole Knull deck around
+          them, so those packs can wait.
+        </p>
+        <PackOdds />
+        <p>
+          Chance means at least one copy. Swap one card for each copy you pull, so the deck stays at 50. If that card has run
+          out, take out another Lv5 or Lv6. The swaps are my own suggestions and haven’t been tested.
+        </p>
+        <p>
+          The odds are rough. They use <a href="https://tcgtalk.com/guides/marvel-hero-rush-pull-rates-box-opening">pull rates</a>{' '}
+          from only about 60 packs, and assume every card of a rarity is equally likely. If you want one certain card, buy it as a
+          single. The <a href="https://mhrdecklab.com/prices/BP01">single prices</a> are the cheapest on 30 December 2026, before
+          shipping.
+        </p>
+      </section>
+
+      <section class={styles.section} id="weekly">
+        <h2>Before the weekly</h2>
+        <ol class={styles.list}>
+          <li>
+            Build the deck on <a href="https://rushdee.app/builder">RushDee</a> and play about ten games against the bot. It’s free.
+          </li>
+          <li>Learn the hand cards first: New Captain America, [The Retaliator] Black Panther and [Justice Descends] Captain America.</li>
+          <li>After each loss, write down one mistake and the cards that got stuck in your hand.</li>
+          <li>Stop changing the deck the day before. Knowing it well helps more than one new card.</li>
+        </ol>
+        <p>
+          The rest is in <A href="/marvel-hero-rush#prep">My prep</A>.
+        </p>
+      </section>
+
       <section class={styles.section} id="upgrade">
         <h2>The deck to build towards</h2>
         <p>
           <a href="https://mhrdecklab.com/decks/red-blue">Vincenzo’s Red-Blue Avengers</a> won in Surabaya on 29 November 2026. That
           was before Doomsday came out, so it is unproven against Doombots.
         </p>
-        <h3>Buying order</h3>
-        <ol class={styles.list}>
-          <li>The SD03 Space starter deck</li>
-          <li>Three [Covert Ops] Black Widow (BP01-002)</li>
-          <li>[Antimatter] Iron Man (BP01-001)</li>
-          <li>[Thunder Speed] Thor (BP01-011)</li>
-          <li>The rest as singles</li>
-        </ol>
-        <p>Skip booster boxes if you only want this deck. I found no cheaper reprint of that Black Widow or Iron Man.</p>
+        <p>
+          Packs alone won’t finish this list, because it needs three copies of many cards. Keep what you pull, then buy the missing
+          cards as singles, starting with [Covert Ops] Black Widow and [Antimatter] Iron Man.
+        </p>
         <table class={styles.deck}>
           <caption>
             Cards I still need ({needed} of 50)
