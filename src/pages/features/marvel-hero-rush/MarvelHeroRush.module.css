@@ -449,6 +449,13 @@
   white-space: nowrap;
 }
 
+.swap {
+  display: block;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
 .deck,
 .meta {
   width: 100%;
