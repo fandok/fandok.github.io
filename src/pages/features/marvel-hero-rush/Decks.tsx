@@ -62,6 +62,7 @@ const pulls: { name: string; code: string; rarity: Rarity; price: number; out: s
   { name: '[Thunder Speed] Thor', code: 'BP01-011', rarity: 'SR', price: 51682, out: '[Hero Call] Thor', why: 'Draws a card and can attack characters twice that turn.' },
   { name: '[Disintegration Ray] Vision', code: 'BP01-015', rarity: 'SR', price: 17507, out: '[Hero File] Iron Man', why: 'When called, removes an enemy with 4000 Power or less.' },
 ]
+/** From a Rp600,000 box of 20. I haven't checked the price of a loose pack. */
 const PACK_PRICE = 30000
 const packCounts = [5, 10, 15, 20]
 const rupiah = (n: number) => `Rp${n.toLocaleString('en-US')}`
@@ -90,8 +91,8 @@ function PackOdds() {
         </For>
       </div>
       <p class={styles.result} aria-live="polite">
-        {packs()} packs cost about {rupiah(packs() * PACK_PRICE)} and have a {chance(anyPull, packs())} chance of at least one card
-        below.
+        {packs()} packs, about {rupiah(packs() * PACK_PRICE)} at the box price. Chance of at least one card below:{' '}
+        {chance(anyPull, packs())}.
       </p>
       <table class={styles.deck}>
         <caption>Good pulls, and what to take out</caption>
@@ -237,13 +238,14 @@ function Decks() {
       <section class={styles.section} id="packs">
         <h2>Open packs</h2>
         <p>
-          Buy SD03 first, so the deck above is complete. Then open BP01 packs. The best SP01 cards need a whole Knull deck around
-          them, so those packs can wait.
+          Buy SD03 first, so the deck above is complete. Then open BP01 packs. The <a href="#upgrade">list to build towards</a>{' '}
+          needs 24 BP01 cards and only 9 from SP01, so SP01 packs can wait.
         </p>
         <PackOdds />
         <p>
-          Chance means at least one copy. Swap one card for each copy you pull, so the deck stays at 50. If that card has run
-          out, take out another Lv5 or Lv6. The swaps are my own suggestions and haven’t been tested.
+          Chance means at least one copy. Loose packs may cost more than the box price. Swap one card for each copy you pull, so the
+          deck stays at 50. If that card has run out, take out another Lv5 or Lv6. The swaps are my own suggestions and haven’t been
+          tested.
         </p>
         <p>
           The odds are rough. They use <a href="https://tcgtalk.com/guides/marvel-hero-rush-pull-rates-box-opening">pull rates</a>{' '}
@@ -257,7 +259,7 @@ function Decks() {
         <h2>Before the weekly</h2>
         <ol class={styles.list}>
           <li>
-            Build the deck on <a href="https://rushdee.app/builder">RushDee</a> and play about ten games against the bot. It’s free.
+            Build the deck on <a href="https://rushdee.app/builder">RushDee</a> and practise against the bot. It’s free.
           </li>
           <li>Learn the hand cards first: New Captain America, [The Retaliator] Black Panther and [Justice Descends] Captain America.</li>
           <li>After each loss, write down one mistake and the cards that got stuck in your hand.</li>
