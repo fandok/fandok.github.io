@@ -10,7 +10,7 @@ const guides = [
   { path: '/marvel-hero-rush/lessons', name: 'Lessons and practice', text: 'All 14 lessons, plus practice turns to solve.' },
   { path: '/marvel-hero-rush/rules', name: 'Rules', text: 'Turn order, costs, the range helper and card words.' },
   { path: '/marvel-hero-rush/play-red', name: 'How to play Red', text: 'Tricks and a game plan for the SD01 starter deck.' },
-  { path: '/marvel-hero-rush/decks', name: 'Decks', text: 'A first Red-Blue deck, pack odds and what to buy.' },
+  { path: '/marvel-hero-rush/decks', name: 'Decks', text: 'My Red-Blue deck, pack odds and what to buy.' },
   { path: '/marvel-hero-rush/meta', name: 'Meta and matchups', text: 'What people play, and how to answer it.' },
 ]
 
@@ -28,13 +28,13 @@ const PREP_KEY = 'marvel-hero-rush-prep'
 /** Ticks are saved by id, so the text can change without losing them. */
 const prep = [
   { id: 'confirm', text: 'Message Ogre Gandaria (Ogre Neverland) to confirm the weekly is on. On 29 December their calendar showed only December.' },
-  { id: 'sd03', text: 'Buy the SD03 Space starter deck and check its card counts against the draft deck.' },
-  { id: 'practice', text: 'Play about five games with the Red-Blue draft and five with pure SD01. Bring whichever feels smoother.' },
+  { id: 'practice', text: 'Play about five games with the Red-Blue deck and five with pure SD01. Bring whichever feels smoother.' },
   { id: 'pack', text: 'Bring 50 characters and 9 Rush Points.' },
 ]
 
 const collection = [
-  { colour: 'Red', cards: 'The complete 50-card SD01 Reality deck' },
+  { colour: 'Red', cards: 'The complete 50-card SD01 Reality deck, and [Dimension Piercer] Iron Man (BP01-016)' },
+  { colour: 'Blue', cards: 'The 23 SD03 Space cards in my Red-Blue deck' },
   { colour: 'Yellow', cards: 'Vision (SD02-009), Sentinels (BP02-019)' },
   { colour: 'Green', cards: 'M’Baku (BP02-040)' },
   { colour: 'Orange', cards: 'Professor X (BP02-054), Doctor Strange (BP02-059), Franklin Richards (BP02-064)' },
@@ -177,12 +177,13 @@ function MarvelHeroRush() {
         <PrepChecklist />
         <p>
           The 30 November weekly started at 19.00 WIB and cost Rp60,000: Swiss rounds, Constructed decks. Check{' '}
-          <a href="https://www.ogreneverland.com/toko/turnamen">Ogre’s tournament page</a> for the next one. If I don’t get SD03 in
-          time, I’ll bring pure SD01.
+          <a href="https://www.ogreneverland.com/toko/turnamen">Ogre’s tournament page</a> for the next one.
         </p>
 
         <h3>My cards</h3>
-        <p>57 so far. The loose Yellow, Green and Orange cards don’t fit a Red-Blue deck, so I’m keeping them for trades.</p>
+        <p>
+          I have every card for my Red-Blue deck. The loose Yellow, Green and Orange cards don’t fit it, so I’m keeping them for trades.
+        </p>
         <dl class={styles.words}>
           <For each={collection}>
             {(c) => (
