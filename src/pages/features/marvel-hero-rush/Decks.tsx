@@ -46,6 +46,40 @@ const deckSwaps = [
   { when: 'You want to move winning attackers out of danger', text: 'Take out 2 [Ancestral Plane] New Black Panther for 2 [Fire Cover] Phil Coulson (SD03-009).' },
 ]
 
+/** Checked against the card text and the rules, but not played yet. */
+const deckCombos = [
+  {
+    name: 'Break their Front, then score three times',
+    text: 'Attacks go Front, Wings, then Back. Win the fight at Front, and their Front is empty. Falcon or Silver Surfer on both Wings and Cold Shadow in Back can all hit that spot, for up to 3 Rush Points in one turn.',
+  },
+  {
+    name: 'Iron Man on turn 2',
+    text: 'Use Base Deployment on turns 1 and 2. On turn 2, call Cold Shadow into BASE for free, where he counts as Lv4. Retreat all three (4 + 1 + 1 = 6) to call [Hero File] Iron Man.',
+  },
+  {
+    name: 'Nick Fury’s free Lv6',
+    text: 'Start your turn with Fury in BATTLE. Move him to BASE, then put Iron Man or Thor into BATTLE. It uses no call, and the new character can attack that turn. [Supreme Watcher] Captain America also works: he adds an enemy’s Power to his own 500, so he beats their biggest character.',
+  },
+  {
+    name: 'Black Widow’s extra Range',
+    text: 'Attach [The Red Room Wraith] from hand to a Human for +1 Range. It uses no call. [Fire Support] War Machine then also gives an enemy in BATTLE −1000 Power. [Hero File] Iron Man at Front reaches every enemy spot.',
+  },
+  {
+    name: 'Open a hole',
+    text: '[Wing Gust] Falcon sends a Lv4 or lower enemy from a Wing to BASE. [Dimension Piercer] Iron Man, while in BATTLE, sends back a Lv3 or lower enemy when you call a Lv4 or higher. A Range 2 character at your Front can hit an empty Wing.',
+  },
+  {
+    name: 'Ancestral Plane on both Wings',
+    text: 'Their Front gets −1000 Power. Both have Range 2, so they can hit that spot once it is empty.',
+  },
+]
+const comboMistakes = [
+  'Black Widow can’t be attached to Thor or Silver Surfer, because they aren’t Human.',
+  'Silver Surfer only pays you back when he is retreated for a call, not when Hourglass Bite retreats him.',
+  'Dimension Piercer needs a call, so a character that Fury puts in doesn’t trigger him.',
+  'Ant-Man needs 3 free spaces in BASE to place all 3 cards.',
+]
+
 type Rarity = 'SR' | 'GR' | 'UR'
 /** Each BP01 pack has one card of SR or better. Share of packs per rarity, from about 60 opened packs, and how many cards share it. */
 const hitSlot: Record<Rarity, { share: number; cards: number }> = {
@@ -174,6 +208,7 @@ function Decks() {
       <p class={styles.lead}>My Red-Blue deck, what BP01 packs can add to it, and a winning list to build towards.</p>
       <nav class={styles.jump} aria-label="On this page">
         <a href="#red-blue">Red-Blue deck</a>
+        <a href="#combos">Combos</a>
         <a href="#packs">Open packs</a>
         <a href="#weekly">Before the weekly</a>
         <a href="#upgrade">Upgrade</a>
@@ -265,6 +300,28 @@ function Decks() {
           </li>
           <li>Ant-Man and Fury can’t make this move on the turn they arrive.</li>
         </ul>
+
+        <h3 id="combos">Combos</h3>
+        <p>I checked these against the card text and the rules, but haven’t played them yet. Practise the first two first.</p>
+        <dl class={styles.words}>
+          <For each={deckCombos}>
+            {(combo) => (
+              <div>
+                <dt>{combo.name}</dt>
+                <dd>{combo.text}</dd>
+              </div>
+            )}
+          </For>
+        </dl>
+
+        <h3>Easy mistakes</h3>
+        <ul class={styles.list}>
+          <For each={comboMistakes}>{(mistake) => <li>{mistake}</li>}</For>
+        </ul>
+        <p>
+          <strong>Ask the judge:</strong> when does Nick Fury retreat? The English card reads as straight away, but the Indonesian card
+          says at the end of the turn.
+        </p>
 
         <h3>Possible swaps</h3>
         <dl class={styles.words}>
