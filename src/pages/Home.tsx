@@ -13,6 +13,14 @@ type Feature = {
 
 const features: Feature[] = [
   {
+    path: '/duel-links',
+    title: 'Duel Links Characters and Decks',
+    description: 'All 157 Yu-Gi-Oh! Duel Links characters, with their unique skills, the best one to use and a deck for it.',
+    emoji: '🐉',
+    tags: ['157 characters', 'Card game', 'Filters'],
+    isNew: true,
+  },
+  {
     path: '/marvel-hero-rush',
     title: 'Marvel Hero Rush',
     description: 'Learn the card game with one short lesson a day, plus rules, a range helper, decks and matchup guides.',

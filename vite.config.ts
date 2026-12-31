@@ -24,6 +24,7 @@ const pages = [
   '/marvel-hero-rush/play-red',
   '/marvel-hero-rush/decks',
   '/marvel-hero-rush/meta',
+  '/duel-links',
 ]
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
